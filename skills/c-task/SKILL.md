@@ -27,6 +27,8 @@ disable-model-invocation: true
 | 25 HALLERP1.0展厅 | E:\TSB\HallErpTenant |
 | 31 TSBERP1.0 | E:\TSB\TradeErp |
 | 36 TSBERP2.0 | E:\TSB\NewTradeErpPC |
+| 21 Tsb_小竹熊2.0 | E:\TSB\LittleBearPC\tsb |
+| 24 Tsb_小竹熊1.0 | E:\TSB\LittleBearPC\toys-bear-new |
 
 对应仓库不是当前打开项目时，先告知并切仓，**绝不跨仓库定位**。
 

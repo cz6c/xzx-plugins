@@ -38,9 +38,11 @@ disable-model-invocation: true
 | 25 HALLERP1.0展厅 | E:\TSB\HallErpTenant |
 | 31 TSBERP1.0 | E:\TSB\TradeErp |
 | 36 TSBERP2.0 | E:\TSB\NewTradeErpPC |
+| 21 Tsb_小竹熊2.0 | E:\TSB\LittleBearPC\tsb |
+| 24 Tsb_小竹熊1.0 | E:\TSB\LittleBearPC\toys-bear-new |
 
 1. **所属项目优先**：`zentao_bug_get` 项目命中上表 → 对应仓库。
-2. **所属产品兜底**：项目空/0/未映射时，按产品名：`TSBERP2.0`/新外贸/新贸易 → `NewTradeErpPC`；`TSBERP1.0`/旧贸易 → `TradeErp`；`HALL`/展厅 → `HallErpTenant`。
+2. **所属产品兜底**：项目空/0/未映射时，按产品名：`TSBERP2.0`/新外贸/新贸易 → `NewTradeErpPC`；`TSBERP1.0`/旧贸易 → `TradeErp`；`HALL`/展厅 → `HallErpTenant`；`小竹熊2.0`/`Tsb_小竹熊2` → `LittleBearPC\tsb`；`小竹熊1.0`/`Tsb_小竹熊1` → `LittleBearPC\toys-bear-new`。
 3. 非当前打开仓库时，先告知并用 `move_agent_to_root` 切仓，**禁止跨仓改代码**。
 
 ## 工作流步骤
