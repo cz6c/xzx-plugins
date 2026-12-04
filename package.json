@@ -1,0 +1,14 @@
+{
+  "name": "t-zentao-workflow",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cursor plugin: zentao workflows + bundled MCP servers",
+  "scripts": {
+    "setup": "npm run setup:e-torna && npm run setup:e-action-log && npm run setup:e-auth && npm run setup:zentao && npm run setup:moke-rp",
+    "setup:e-torna": "npm --prefix mcp/e-torna ci && npm --prefix mcp/e-torna run build",
+    "setup:e-action-log": "npm --prefix mcp/e-action-log ci && npm --prefix mcp/e-action-log run build",
+    "setup:e-auth": "npm --prefix mcp/e-auth ci && npm --prefix mcp/e-auth run build",
+    "setup:zentao": "npm --prefix mcp/zentao ci",
+    "setup:moke-rp": "npm --prefix mcp/moke-rp ci"
+  }
+}

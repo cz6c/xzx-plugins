@@ -1,0 +1,31 @@
+{
+  "name": "e-action-log-mcp-server",
+  "version": "0.1.0",
+  "description": "MCP Server for TSB ERP operation-log lexicon management",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "e-action-log-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "inspect": "npx @modelcontextprotocol/inspector npx tsx src/index.ts",
+    "login:check": "tsx src/scripts/login-check.ts"
+  },
+  "keywords": ["mcp", "action-log", "lexicon", "operation-log"],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.30",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
+  }
+}

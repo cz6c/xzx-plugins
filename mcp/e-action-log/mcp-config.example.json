@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "e-action-log": {
+      "command": "npx",
+      "args": ["tsx", "d:/e-action-log/src/index.ts"],
+      "env": {
+        "LEXICON_DATA_PATH": "d:/e-action-log/data/lexicon.json",
+        "ACTION_LOG_API_BASE_URL": "https://api.tsbsoft.com",
+        "API_TIMEOUT_MS": "30000"
+      }
+    }
+  }
+}

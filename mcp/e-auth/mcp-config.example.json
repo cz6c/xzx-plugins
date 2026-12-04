@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "e-auth": {
+      "command": "node",
+      "args": ["d:/e-auth/dist/index.js"],
+      "envFile": "d:/e-auth/.env"
+    }
+  }
+}

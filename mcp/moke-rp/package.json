@@ -1,0 +1,18 @@
+{
+  "name": "moke-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "摹客设计稿 MCP —— 封装官方 @moke-mcp/cli，读取摹客云设计稿（层级/标注/图层/色值尺寸/截图/切图）",
+  "type": "module",
+  "scripts": {
+    "serve": "moke-mcp serve",
+    "cookie:set": "moke-mcp cookie set",
+    "cookie:status": "moke-mcp cookie status"
+  },
+  "dependencies": {
+    "@moke-mcp/cli": "^0.2.6"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}

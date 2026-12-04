@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "e-action-log": {
+      "command": "node",
+      "args": ["d:/e-action-log/dist/index.js"],
+      "envFile": "d:/e-action-log/.env"
+    }
+  }
+}

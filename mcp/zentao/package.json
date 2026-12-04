@@ -1,0 +1,22 @@
+{
+  "name": "zentao-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MCP server for ZenTao 21.7.8 (REST API v1), task-centric",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "zentao-mcp": "src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "readonly": "node src/index.js --read-only",
+    "smoke": "node test/smoke.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.1",
+    "zod": "^4.6.7"
+  }
+}

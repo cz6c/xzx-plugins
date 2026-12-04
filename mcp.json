@@ -1,0 +1,37 @@
+{
+  "mcpServers": {
+    "e-torna": {
+      "command": "node",
+      "args": ["${CURSOR_PLUGIN_ROOT}/mcp/e-torna/dist/index.js"],
+      "cwd": "${CURSOR_PLUGIN_ROOT}/mcp/e-torna"
+    },
+    "e-action-log": {
+      "command": "node",
+      "args": ["${CURSOR_PLUGIN_ROOT}/mcp/e-action-log/dist/index.js"],
+      "cwd": "${CURSOR_PLUGIN_ROOT}/mcp/e-action-log"
+    },
+    "e-auth": {
+      "command": "node",
+      "args": ["${CURSOR_PLUGIN_ROOT}/mcp/e-auth/dist/index.js"],
+      "cwd": "${CURSOR_PLUGIN_ROOT}/mcp/e-auth"
+    },
+    "zentao": {
+      "command": "node",
+      "args": ["${CURSOR_PLUGIN_ROOT}/mcp/zentao/src/index.js"],
+      "cwd": "${CURSOR_PLUGIN_ROOT}/mcp/zentao"
+    },
+    "zentao-xuanpin": {
+      "command": "node",
+      "args": ["${CURSOR_PLUGIN_ROOT}/mcp/zentao/src/index.js"],
+      "cwd": "${CURSOR_PLUGIN_ROOT}/mcp/zentao",
+      "env": {
+        "ZENTAO_PROFILE": "xuanpin"
+      }
+    },
+    "moke-rp": {
+      "command": "node",
+      "args": ["${CURSOR_PLUGIN_ROOT}/mcp/moke-rp/server.mjs"],
+      "cwd": "${CURSOR_PLUGIN_ROOT}/mcp/moke-rp"
+    }
+  }
+}

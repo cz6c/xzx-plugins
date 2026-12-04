@@ -1,0 +1,1 @@
+{"version":3,"file":"hallLoginContext.d.ts","sourceRoot":"","sources":["../../src/api/hallLoginContext.ts"],"names":[],"mappings":"AAEA,sDAAsD;AACtD,eAAO,MAAM,kBAAkB,IAAI,CAAC;AAEpC,4BAA4B;AAC5B,eAAO,MAAM,2BAA2B,IAAI,CAAC;AAE7C;;;GAGG;AACH,wBAAgB,6BAA6B,IAAI;IAC/C,WAAW,EAAE,MAAM,CAAC;IACpB,cAAc,EAAE,MAAM,CAAC;IACvB,MAAM,EAAE,MAAM,CAAC;IACf,aAAa,EAAE,MAAM,CAAC;CACvB,CAwBA"}

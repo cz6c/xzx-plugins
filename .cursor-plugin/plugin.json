@@ -1,0 +1,21 @@
+{
+  "name": "t-zentao-workflow",
+  "displayName": "TSB 禅道工作流",
+  "description": "禅道 Bug/任务工作流与功能调整范围约束；内置 e-torna、e-action-log、e-auth、zentao、moke-rp MCP（密钥随仓同步）。",
+  "version": "1.0.0",
+  "author": {
+    "name": "chenzhibin"
+  },
+  "license": "UNLICENSED",
+  "keywords": [
+    "zentao",
+    "bugfix",
+    "workflow",
+    "tsb-erp",
+    "torna",
+    "moke",
+    "mcp"
+  ],
+  "rules": "./rules/",
+  "mcpServers": "./mcp.json"
+}
