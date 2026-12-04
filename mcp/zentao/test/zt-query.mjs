@@ -2,7 +2,7 @@ import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
-const root = "C:/Users/chenzhibin/WorkBuddy/2026-10-20-12-01-33/zentao-mcp";
+const root = "C:/Users/chenzhibin/.cursor/plugins/local/t-zentao-workflow/mcp/zentao";
 const transport = new StdioClientTransport({
   command: process.execPath,
   args: [path.join(root, "src", "index.js")],

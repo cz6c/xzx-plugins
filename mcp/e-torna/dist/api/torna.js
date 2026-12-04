@@ -45,7 +45,7 @@ async function ensureToken() {
     }
     // 2) 账号密码登录（POST /system/login，密码明文，仅注册场景 md5）
     if (!cfg.account || !cfg.password) {
-        throw new LoginError("Torna 未配置凭证：请在 E:\\MCP\\e-torna\\.env 配置 TORNA_ACCOUNT / TORNA_PASSWORD（或浏览器复制 X-Token 写入 TORNA_TOKEN）。");
+        throw new LoginError("Torna 未配置凭证：请在 C:\\Users\\chenzhibin\\.cursor\\plugins\\local\\t-zentao-workflow\\mcp\\e-torna\\.env 配置 TORNA_ACCOUNT / TORNA_PASSWORD（或浏览器复制 X-Token 写入 TORNA_TOKEN）。");
     }
     const data = await tornaLoginPost({
         username: cfg.account,

@@ -35,7 +35,7 @@ E2010: 操作 my/tasks 不支持当前禅道版本 21.7.8，最低版本要求�
 ## 安装
 
 ```bash
-cd zentao-mcp
+cd mcp/zentao
 npm install
 ```
 
@@ -96,7 +96,7 @@ npm run smoke      # 端到端冒烟测试：拉起服务并真实调用各工�
   "mcpServers": {
     "zentao": {
       "command": "node",
-      "args": ["E:/MCP/zentao-mcp/src/index.js"]
+      "args": ["C:/Users/chenzhibin/.cursor/plugins/local/t-zentao-workflow/mcp/zentao/src/index.js"]
     }
   }
 }

@@ -39,7 +39,7 @@ async function getCookie() {
     return await resolveCookie({ verbose: true });
   } catch (err) {
     throw new Error(
-      `摹客凭证不可用：${err.message}。请在 E:/MCP/moke-mcp/.env 中配置 MOKE_ACCOUNT + MOKE_PASSWORD（或有效的 MOKE_COOKIE）`,
+      `摹客凭证不可用：${err.message}。请在 C:/Users/chenzhibin/.cursor/plugins/local/t-zentao-workflow/mcp/moke-rp/.env 中配置 MOKE_ACCOUNT + MOKE_PASSWORD（或有效的 MOKE_COOKIE）`,
     );
   }
 }
