@@ -1,18 +1,19 @@
 {
   "name": "t-zentao-workflow",
   "displayName": "TSB 禅道工作流",
-  "description": "c- 前缀技能：/c-bugfix、/c-task；统一范围规则 c-change-scope；内置 e-torna、e-action-log、e-auth、zentao、moke-rp MCP。",
-  "version": "1.2.0",
+  "description": "c- 前缀：/c-bugfix、/c-ui、/c-api、/c-task（统筹 UI→API）；规则 c-change-scope；内置 MCP。",
+  "version": "1.3.0",
   "author": {
     "name": "chenzhibin"
   },
   "license": "UNLICENSED",
   "keywords": [
     "c-bugfix",
+    "c-ui",
+    "c-api",
     "c-task",
     "zentao",
     "workflow",
-    "tsb-erp",
     "mcp"
   ],
   "rules": "./rules/",
