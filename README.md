@@ -12,6 +12,7 @@
 | `/c-ui` | Skill | UI 静态还原（不查 Torna） |
 | `/c-api` | Skill | 接口对接（Torna 对账） |
 | `/c-task` | Skill | 统筹：按序 `/c-ui` → `/c-api` |
+| `/c-daily-report` | Skill | 工作日报；周末尾一天顺带周报 |
 | `c-change-scope` | Rule（alwaysApply） | 统一范围硬约束（含 UI/对接阶段说明） |
 
 Skill 默认 `disable-model-invocation: true`，**只有显式 `/` 调用才加载**。
@@ -32,6 +33,7 @@ Skill 默认 `disable-model-invocation: true`，**只有显式 `/` 调用才加�
 | UI 静态还原 | `skills/c-ui/SKILL.md` |
 | 接口对接 | `skills/c-api/SKILL.md` |
 | 任务统筹 | `skills/c-task/SKILL.md` |
+| 日报/周报 | `skills/c-daily-report/SKILL.md` |
 | 范围约束 | `rules/c-change-scope.mdc` |
 | MCP | `mcp/*` + `.env` |
 
