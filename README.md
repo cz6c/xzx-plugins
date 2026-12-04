@@ -8,9 +8,9 @@
 
 | 调用 | 类型 | 用途 |
 | --- | --- | --- |
-| `/c-bugfix` | Skill | 禅道 Bug 修复工作流 |
-| `/c-task` | Skill | 禅道任务/需求开发工作流 |
-| `c-feature-change-scope` | Rule（alwaysApply） | 功能调整范围/对接字段硬约束 |
+| `/c-bugfix` | Skill | 禅道 Bug 修复工作流（流程） |
+| `/c-task` | Skill | 禅道任务/需求开发工作流（流程） |
+| `c-change-scope` | Rule（alwaysApply） | Bug/任务/优化统一范围与对接硬约束 |
 
 Skill 默认 `disable-model-invocation: true`，**只有显式 `/` 调用才加载**。
 
@@ -20,7 +20,7 @@ Skill 默认 `disable-model-invocation: true`，**只有显式 `/` 调用才加�
 | --- | --- |
 | Bug 修复 | `skills/c-bugfix/SKILL.md` |
 | 任务开发 | `skills/c-task/SKILL.md` |
-| 范围约束 | `rules/c-feature-change-scope.mdc` |
+| 范围约束 | `rules/c-change-scope.mdc` |
 | Torna / 操作日志 / 权限 / 禅道 / 慕客 | `mcp/*` + `.env` |
 
 ## 安装 / 换机同步

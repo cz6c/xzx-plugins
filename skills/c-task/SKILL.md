@@ -11,7 +11,7 @@ disable-model-invocation: true
 
 **命名约定**：本插件技能一律 `c-` 前缀；用 `/c-task` 显式调用。Bug 修复走 `/c-bugfix`。
 
-**配套 Rule**：范围边界、对接字段、UI 事实源全部遵守插件 `rules/c-feature-change-scope.mdc`；本 skill 只规定流程与 MCP。
+**范围硬约束**：一律遵守插件 Rule `rules/c-change-scope.mdc`；本 skill **不重复**范围条文，只规定流程与 MCP。
 
 ## 总原则
 
@@ -63,7 +63,7 @@ disable-model-invocation: true
    - 仅本地截图 → Read 读图。
 3. Grep / Glob 定位模块，Read 现有代码。
 4. 接口对接 → e-torna；UI → 对照慕客画板/截图与同模块结构。
-5. **对接强制对账**：UI 可编字段 vs Torna 入参；**UI 有、接口无** →【对接问题】并告知（见 `c-feature-change-scope` 对接字段第 5 条）。
+5. **对接强制对账**：UI 可编字段 vs Torna 入参；**UI 有、接口无** →【对接问题】并告知（见 `c-change-scope` 对接字段第 5 条）。
 6. 出方案；只改本任务范围。
 7. 对接字段以 Torna 为准；UI 布局/文案/列以慕客或用户截图为准。
 
