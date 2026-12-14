@@ -1,7 +1,7 @@
 {
   "name": "t-zentao-workflow",
   "displayName": "TSB 禅道工作流",
-  "description": "c- 前缀：/c-bugfix、/c-ui、/c-api、/c-task、/c-daily-report；规则 c-change-scope；内置 MCP。",
+  "description": "c- 前缀：/c-bugfix、/c-ui（含权限日志）、/c-api（对接+检漏）、/c-task、/c-daily-report；规则 c-change-scope；内置 MCP。",
   "version": "1.5.0",
   "author": {
     "name": "chenzhibin"
