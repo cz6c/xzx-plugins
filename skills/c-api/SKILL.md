@@ -1,23 +1,25 @@
 ---
 name: c-api
 description: >-
-  接口对接：以 Torna 为字段事实源，对齐 UI 暂名、接线、去 mock、UI↔接口对账；禁止因接口多字段加 UI。
-  Use when the user invokes /c-api, or explicitly asks for 接口对接 / 对齐 Torna / 去 mock / 字段对账.
+  接口对接：Torna 字段对齐、接线、去 mock、UI↔接口对账；权限与操作日志只做遗漏检查（落地在 /c-ui）。
+  Use when /c-api, or 接口对接 / 对齐 Torna / 去 mock / 字段对账.
 disable-model-invocation: true
 ---
 
 # c-api · 接口对接
 
-**命名约定**：`c-` 前缀；`/c-api` 显式调用。UI 静态还原走 `/c-ui`；统筹走 `/c-task`。
+**命名约定**：`c-` 前缀；`/c-api` 显式调用。UI 走 `/c-ui`；统筹走 `/c-task`。
 
-**范围硬约束**：遵守 `rules/c-change-scope.mdc`（本阶段按其中「对接阶段」条款）。
+**范围硬约束**：遵守 `rules/c-change-scope.mdc`（「对接阶段」条款）。
 
 ## 本阶段边界（硬）
 
-- **做**：e-torna 查字段；UI 暂名 → 接口字段名；接线/取数；去 mock；UI 可编字段 ↔ 入参对账；按需权限码/操作日志。
+- **做**：e-torna 查字段；UI 暂名 → 接口字段名；接线/取数；去 mock；UI 可编字段 ↔ 入参对账；**权限/操作日志遗漏检查**。
 - **不做 / 禁止**：
   - 因接口多字段、旧系统有字段而**新增**控件/筛选项（记【对接问题】/【范围外】）
-  - 无 UI 可编字段时硬猜布局（应先 `/c-ui` 或用户确认「仅对接已有页」）
+  - 无 UI 可编字段时硬猜布局（应先 `/c-ui`）
+  - **默认不新开**菜单/按钮权限登记、不新开操作日志词库（属 `/c-ui`）；检漏发现缺口 → 列出【遗漏】，请用户回 `/c-ui` 或**明确授权**本阶段补一条
+  - 任何权限/词库写入仍遵守铁律：**先明细确认再写**（与 `/c-ui` 相同）；选品**不做**操作日志
 
 ## 总原则
 
@@ -35,7 +37,7 @@ disable-model-invocation: true
 | 21 Tsb_小竹熊2.0 | E:\TSB\LittleBearPC\tsb |
 | 24 Tsb_小竹熊1.0 | E:\TSB\LittleBearPC\toys-bear-new |
 
-非当前仓 → 告知并切仓。NewTradeErpPC 查接口 `system=trade_v2`；旧贸易 `trade`；展厅 `exhibition`。
+非当前仓 → 告知并切仓。NewTradeErpPC：`system=trade_v2`；旧贸易 `trade`；展厅 `exhibition`。
 
 ## 工作流
 
@@ -56,16 +58,31 @@ disable-model-invocation: true
 - 问是否按方案改代码；确认后 Edit。
 - 改 ts*/th*：按 t-erp-page / tsb-page 相关 skills（api/type/列字段名对齐）。
 - 注释：`// Task #3012: 接口对接 …`
-- 按需：`lexicon_*`、权限 MCP。
+
+### 4. 权限 / 操作日志 · 仅检漏
+
+对照本页按钮与写操作（只读核查，可用 `app_permission_list_menus` / `lexicon_search`）：
+
+```
+### 权限/日志遗漏检查
+| 项 | 结果 | 说明 |
+| --- | --- | --- |
+| 按钮 <name/code> | 已有 / 缺 | … |
+| 写操作 <useTitle> | 已有词库+OP_HEADERS / 缺 | … |
+| 选品操作日志 | 跳过 | 按约定不检 |
+```
+
+- 有遗漏 → 写入方案并告知；**默认**建议 `/c-ui` 补；用户明确「本阶段补」时：先出明细 → 确认 → 再 e-auth / e-action-log 写（铁律不变）。
+- 选品仓：操作日志行固定「跳过」。
 
 ## MCP（本阶段）
 
-| 场景 | 必用 |
-| --- | --- |
-| 任务 | `zentao_*` |
-| 接口 | `torna_search_api` → `torna_get_api_detail` |
-| 日志/权限 | 按需 `lexicon_*` / `auth_*` / `app_*` |
-| 慕客 | 一般不需要；仅核对文案且无本地图时可用 |
+| 场景 | 必用 | 说明 |
+| --- | --- | --- |
+| 任务 | `zentao_*` | |
+| 接口 | `torna_search_api` → `torna_get_api_detail` | |
+| 权限/日志 | 检漏只读；写仅用户点名且先确认明细 | 选品禁用词库 |
+| 慕客 | 一般不需要 | |
 
 未登录 → 报告 MCP 问题并停止，不得改走浏览器登录。
 
@@ -76,7 +93,7 @@ disable-model-invocation: true
 
 ### 开发方案
 - 改动文件：<文件:行>
-- 做法：<改什么；含暂名→接口字段、去 mock>
+- 做法：<暂名→接口字段、去 mock、接线>
 - 类型：接口对接
 - 是否需要后端配合：<是/否/待查 Torna>
 
@@ -84,12 +101,13 @@ disable-model-invocation: true
 
 | 页面 | 相关接口 | 缺的入参 | 缺的回参 |
 | --- | --- | --- | --- |
-| <页面名> | <路径；无则「没有导出接口」> | <或缺 —> | <或缺 —> |
+| <页面名> | <路径> | <或缺 —> | <或缺 —> |
+
+### 权限/日志遗漏检查
+| 项 | 结果 | 说明 |
+| --- | --- | --- |
 
 ### 范围外（可选）
-- <一行>
-
-### 备注（可选）
 - <一行>
 ```
 

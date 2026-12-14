@@ -9,8 +9,8 @@
 | 调用 | 类型 | 用途 |
 | --- | --- | --- |
 | `/c-bugfix` | Skill | 禅道 Bug 修复 |
-| `/c-ui` | Skill | UI 静态还原（不查 Torna） |
-| `/c-api` | Skill | 接口对接（Torna 对账） |
+| `/c-ui` | Skill | UI 静态还原 + 权限/日志落地（选品日志跳过；不查 Torna） |
+| `/c-api` | Skill | 接口对接（Torna 对账；权限/日志只检漏） |
 | `/c-task` | Skill | 统筹：按序 `/c-ui` → `/c-api` |
 | `/c-daily-report` | Skill | 工作日报；周末尾一天顺带周报 |
 | `c-change-scope` | Rule（alwaysApply） | 统一范围硬约束（含 UI/对接阶段说明） |
