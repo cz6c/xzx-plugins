@@ -183,6 +183,156 @@ export declare function buildMenuPayload(menu: MenuModuleRow, input: {
     type: number;
     apiCodeJoins: string;
 };
+export interface PrepareAddMenuInput {
+    application: HallApplicationId;
+    clientType: HallClientTypeKey;
+    /** 0 = 顶级菜单；否则为父级菜单 id */
+    parentId: number | string;
+    /** 菜单名称（展示名） */
+    name: string;
+    /** 组件名，对应前端 defineOptions.name；顶级可空 */
+    menu?: string;
+    orderSort?: number;
+    isCache?: boolean;
+    isIcon?: boolean;
+    iconName?: string;
+    isEnabled?: boolean;
+}
+/** 新建菜单预览（对齐后台 AddCom → AddAppModule） */
+export declare function prepareAddMenu(input: PrepareAddMenuInput): Promise<{
+    application: {
+        readonly id: "exhibition";
+        readonly name: "展厅系统";
+        readonly code: "Exhibition";
+    } | {
+        readonly id: "domestic_sale";
+        readonly name: "内销系统";
+        readonly code: "DomesticSale";
+    } | {
+        readonly id: "export_sales";
+        readonly name: "外贸系统";
+        readonly code: "ExportSales";
+    } | {
+        readonly id: "new_export_sales";
+        readonly name: "新外贸系统";
+        readonly code: "NewExportSales";
+    };
+    clientType: {
+        readonly id: 0;
+        readonly key: "pc";
+        readonly label: "PC端权限";
+    } | {
+        readonly id: 1;
+        readonly key: "scanner";
+        readonly label: "扫码枪权限";
+    } | {
+        readonly id: 2;
+        readonly key: "app";
+        readonly label: "APP端权限";
+    } | {
+        readonly id: 3;
+        readonly key: "meeting_app";
+        readonly label: "洽谈室APP权限";
+    };
+    parent: {
+        id: string | number;
+        name: string | undefined;
+        menu: string | undefined;
+        parentId: number | undefined;
+    };
+    proposed: {
+        parentId: number;
+        name: string;
+        menu: string;
+        orderSort: number;
+        isCache: boolean;
+        isIcon: boolean;
+        iconName: string;
+        isEnabled: boolean;
+    };
+    siblingCount: number;
+    warnings: string[];
+    uiPath: string;
+    api: {
+        path: string;
+        fields: {
+            parentId: number;
+            name: string;
+            menu: string;
+            orderSort: number;
+            isCache: boolean;
+            isIcon: boolean;
+            iconName: string;
+            isEnabled: boolean;
+            roleId: string;
+            type: 0 | 1 | 2 | 3;
+        };
+    };
+}>;
+/** 新建应用菜单（须 confirmed=true） */
+export declare function addAppMenu(input: PrepareAddMenuInput & {
+    confirmed: boolean;
+}): Promise<{
+    added: boolean;
+    application: {
+        readonly id: "exhibition";
+        readonly name: "展厅系统";
+        readonly code: "Exhibition";
+    } | {
+        readonly id: "domestic_sale";
+        readonly name: "内销系统";
+        readonly code: "DomesticSale";
+    } | {
+        readonly id: "export_sales";
+        readonly name: "外贸系统";
+        readonly code: "ExportSales";
+    } | {
+        readonly id: "new_export_sales";
+        readonly name: "新外贸系统";
+        readonly code: "NewExportSales";
+    };
+    clientType: {
+        readonly id: 0;
+        readonly key: "pc";
+        readonly label: "PC端权限";
+    } | {
+        readonly id: 1;
+        readonly key: "scanner";
+        readonly label: "扫码枪权限";
+    } | {
+        readonly id: 2;
+        readonly key: "app";
+        readonly label: "APP端权限";
+    } | {
+        readonly id: 3;
+        readonly key: "meeting_app";
+        readonly label: "洽谈室APP权限";
+    };
+    parent: {
+        id: string | number;
+        name: string | undefined;
+        menu: string | undefined;
+        parentId: number | undefined;
+    };
+    menu: {
+        parentId: number;
+        name: string;
+        menu: string;
+        orderSort: number;
+        isCache: boolean;
+        isIcon: boolean;
+        iconName: string;
+        isEnabled: boolean;
+    } | {
+        id: string | number;
+        parentId: number | undefined;
+        name: string | undefined;
+        menu: string | undefined;
+        orderSort: number | undefined;
+        isEnabled: string | boolean | undefined;
+    };
+    apiData: {} | null;
+}>;
 /** 修改应用菜单（含 apiCodeJoins 应用权限码列） */
 export declare function updateAppMenu(payload: Record<string, unknown>): Promise<boolean>;
 export declare function listApplicationCatalog(): {

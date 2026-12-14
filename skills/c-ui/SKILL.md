@@ -108,11 +108,13 @@ disable-model-invocation: true
    - `app_permission_prepare_add` → 展示预览  
    - 用户再确认 → `app_permission_add` 且 **`confirmed=true`**
 
-2. **新菜单**  
-   - 目标：经 e-auth MCP 新增（与按钮同一铁律：明细确认 → 再写）。  
-   - **现状**：当前 e-auth **尚无「新建菜单」工具**（仅有 `app_permission_*` 加功能点、`app_api_code_*` 改已有菜单 apiCodeJoins）。  
-   - 因此：明细经用户确认后，若需建新菜单 → **停止写入**，明确报告「e-auth 缺新建菜单工具」，把已确认明细留给用户或待 MCP 补齐后再跑；**禁止**浏览器/手调接口绕过。  
-   - 菜单已存在、只需补按钮 → 走上一节即可。
+2. **新菜单**（AddAppModule）  
+   - AskQuestion：应用、端、父级（`parentId`，0=顶级）、菜单名 `name`、组件名 `menu`（子菜单必填，对应 `defineOptions.name`）  
+   - `app_menu_prepare_add` → 展示预览（父级、拟提交字段、同级冲突）  
+   - 用户再确认 → `app_menu_add` 且 **`confirmed=true`**  
+   - 默认：`isEnabled=false`、`isCache=true`、`isIcon=false`、`orderSort=0`（与后台新建一致）；用户另有要求再改  
+   - 菜单已存在、只需补按钮 → 走上一节即可。  
+   - **禁止**浏览器/手调接口绕过。
 
 3. **菜单「应用权限」列 8 位码**（对接前可先占位；有前端 JSDoc 码时）  
    - 同样：先展示 `app_api_code_prepare_sync` diff → 确认 → `app_api_code_sync(confirmed=true)`。  
@@ -143,7 +145,7 @@ disable-model-invocation: true
 | --- | --- | --- |
 | 任务 | `zentao_*` | — |
 | 慕客 | `rp_*` | 浏览器打开慕客 |
-| 权限 | e-auth：`app_permission_*`（及确认后的 `app_api_code_*`） | 未确认就写；浏览器代建 |
+| 权限 | e-auth：`app_menu_*` / `app_permission_*`（及确认后的 `app_api_code_*`） | 未确认就写；浏览器代建 |
 | 操作日志 | e-action-log：`lexicon_*`（**选品不用**） | 选品仓调用词库 |
 | 接口 | — | **禁止** `torna_*` |
 
@@ -160,7 +162,7 @@ disable-model-invocation: true
 
 ### 菜单/按钮权限
 - 明细表：（见上；待用户确认后再写）
-- 写入结果：未确认 / 已确认并写入 / 新菜单待 e-auth 补工具
+- 写入结果：未确认 / 已确认并写入（菜单/按钮分别注明）
 
 ### 操作日志
 - 选品：跳过

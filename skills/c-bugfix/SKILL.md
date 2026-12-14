@@ -73,7 +73,7 @@ disable-model-invocation: true
 | --- | --- |
 | 接口字段 | `torna_search_api` → `torna_get_api_detail` |
 | 操作日志 | `lexicon_*` |
-| 权限 | `auth_*` / `app_permission_*` / `app_api_code_*` |
+| 权限 | `auth_*` / `app_menu_*` / `app_permission_*` / `app_api_code_*` |
 | Bug | `zentao_my_bugs` / `zentao_bug_get` |
 | 慕客 | `rp_list_pages` / `rp_get_artboard` / `rp_screenshot` |
 

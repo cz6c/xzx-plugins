@@ -1,10 +1,12 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import {
+  addAppMenu,
   addAppPermission,
   listApplicationCatalog,
   listApplicationTypes,
   listMenuModules,
+  prepareAddMenu,
   prepareAddPermission,
 } from "../api/permission.js";
 import {
@@ -167,6 +169,63 @@ export function registerPermissionTools(server: McpServer): void {
     async (input) => {
       try {
         return toolJson(await addAppPermission(input));
+      } catch (error) {
+        return toolError(error instanceof Error ? error.message : String(error));
+      }
+    },
+  );
+
+  const menuAddBaseSchema = {
+    application: applicationSchema,
+    clientType: clientTypeSchema,
+    parentId: z
+      .union([z.string(), z.number()])
+      .describe("父菜单 id；0=顶级菜单。来自 app_permission_list_menus"),
+    name: z.string().describe("菜单名称（展示名）"),
+    menu: z
+      .string()
+      .optional()
+      .describe("组件名，对应前端 defineOptions.name；子菜单必填，顶级可空"),
+    orderSort: z.number().optional().describe("排序，默认 0"),
+    isCache: z.boolean().optional().describe("是否缓存，默认 true"),
+    isIcon: z.boolean().optional().describe("是否图标，默认 false"),
+    iconName: z.string().optional().describe("图标名，默认空"),
+    isEnabled: z.boolean().optional().describe("是否启用，默认 false（与后台新建一致）"),
+  };
+
+  server.registerTool(
+    "app_menu_prepare_add",
+    {
+      title: "Prepare Add App Menu",
+      description:
+        "新建菜单前预览（AddAppModule）：父级、同级冲突、拟提交字段。必须先 AskQuestion 选定 application/clientType/parentId/name/menu。",
+      inputSchema: menuAddBaseSchema,
+    },
+    async (input) => {
+      try {
+        return toolJson(await prepareAddMenu(input));
+      } catch (error) {
+        return toolError(error instanceof Error ? error.message : String(error));
+      }
+    },
+  );
+
+  server.registerTool(
+    "app_menu_add",
+    {
+      title: "Add App Menu",
+      description:
+        "调用 AddAppModule 新建菜单。必须先 app_menu_prepare_add、向用户展示载荷并 confirmed=true。用户说不要问也不能跳过 confirmed。",
+      inputSchema: {
+        ...menuAddBaseSchema,
+        confirmed: z
+          .boolean()
+          .describe("用户已在 AskQuestion 中确认新建菜单，否则不得调用"),
+      },
+    },
+    async (input) => {
+      try {
+        return toolJson(await addAppMenu(input));
       } catch (error) {
         return toolError(error instanceof Error ? error.message : String(error));
       }

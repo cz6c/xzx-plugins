@@ -79,8 +79,10 @@ xcopy /E /I d:\e-auth\.cursor\skills\e-auth %USERPROFILE%\.cursor\skills\e-auth
 | `app_permission_catalog` | 四应用 + 四端枚举 |
 | `app_permission_list_applications` | GetAppTypeList |
 | `app_permission_list_menus` | 指定应用/端的菜单与已有 pList |
-| `app_permission_prepare_add` | 新增前预览与冲突检查 |
+| `app_permission_prepare_add` | 新增功能点前预览与冲突检查 |
 | `app_permission_add` | AddAppPermission（须 `confirmed=true`） |
+| `app_menu_prepare_add` | 新建菜单前预览（parentId/name/menu） |
+| `app_menu_add` | AddAppModule（须 `confirmed=true`） |
 
 Skill 分步 AskQuestion 见 `.cursor/skills/e-auth/hall-app-permission.md`。
 

@@ -240,6 +240,176 @@ export function buildMenuPayload(
   };
 }
 
+export interface PrepareAddMenuInput {
+  application: HallApplicationId;
+  clientType: HallClientTypeKey;
+  /** 0 = 顶级菜单；否则为父级菜单 id */
+  parentId: number | string;
+  /** 菜单名称（展示名） */
+  name: string;
+  /** 组件名，对应前端 defineOptions.name；顶级可空 */
+  menu?: string;
+  orderSort?: number;
+  isCache?: boolean;
+  isIcon?: boolean;
+  iconName?: string;
+  isEnabled?: boolean;
+}
+
+function normalizeMenuParentId(parentId: number | string): number {
+  const n = Number(parentId);
+  if (!Number.isFinite(n) || n < 0) {
+    throw new Error(`parentId 无效：${parentId}`);
+  }
+  return n;
+}
+
+/** 新建菜单预览（对齐后台 AddCom → AddAppModule） */
+export async function prepareAddMenu(input: PrepareAddMenuInput) {
+  requireApplication(input.application);
+  requireClientType(input.clientType);
+  const appMeta = findApplication(input.application)!;
+  const client = requireClientType(input.clientType);
+  const parentId = normalizeMenuParentId(input.parentId);
+  const name = String(input.name ?? "").trim();
+  if (!name) {
+    throw new Error("菜单名称 name 不能为空");
+  }
+  const menuComponent = String(input.menu ?? "").trim();
+  if (parentId !== 0 && !menuComponent) {
+    throw new Error("子菜单必须填写组件名 menu（对应前端 defineOptions.name）");
+  }
+
+  const tree = await listMenuModules({
+    application: input.application,
+    clientType: input.clientType,
+  });
+  const flat = flattenMenuModules(tree);
+
+  let parent: MenuModuleRow | undefined;
+  if (parentId !== 0) {
+    parent = findMenuModule(tree, parentId);
+    if (!parent) {
+      throw new Error(`未找到父菜单 parentId=${parentId}，请用 app_permission_list_menus 重新选择。`);
+    }
+  }
+
+  const siblings =
+    parentId === 0
+      ? tree.filter((row) => Number(row.parentId ?? 0) === 0)
+      : flat.filter((row) => Number(row.parentId ?? 0) === parentId);
+
+  const duplicateName = siblings.find((row) => String(row.name ?? "").trim() === name);
+  const duplicateMenu =
+    menuComponent &&
+    siblings.find((row) => String(row.menu ?? "").trim() === menuComponent);
+
+  const proposed = {
+    parentId,
+    name,
+    menu: menuComponent,
+    orderSort: input.orderSort ?? 0,
+    isCache: input.isCache ?? true,
+    isIcon: input.isIcon ?? false,
+    iconName: input.iconName ?? "",
+    isEnabled: input.isEnabled ?? false,
+  };
+
+  return {
+    application: appMeta,
+    clientType: client,
+    parent: parent
+      ? {
+          id: parent.id,
+          name: parent.name,
+          menu: parent.menu,
+          parentId: parent.parentId,
+        }
+      : { id: 0, name: "(顶级)", menu: "", parentId: 0 },
+    proposed,
+    siblingCount: siblings.length,
+    warnings: [
+      duplicateName ? `同级已存在菜单名称「${name}」` : null,
+      duplicateMenu ? `同级已存在组件名「${menuComponent}」` : null,
+    ].filter(Boolean) as string[],
+    uiPath: "系统设置 → 应用管理 → 菜单管理 → 对应端 Tab → 新增菜单",
+    api: {
+      path: "/admin/Application/AddAppModule",
+      fields: {
+        roleId: "(应用 id，由 application 解析)",
+        type: client.id,
+        ...proposed,
+      },
+    },
+  };
+}
+
+/** 新建应用菜单（须 confirmed=true） */
+export async function addAppMenu(
+  input: PrepareAddMenuInput & { confirmed: boolean },
+) {
+  if (!input.confirmed) {
+    throw new Error("新建菜单前必须先 app_menu_prepare_add，并向用户确认后传入 confirmed=true。");
+  }
+  const preview = await prepareAddMenu(input);
+  if (preview.warnings.length) {
+    throw new Error(`存在冲突：${preview.warnings.join("；")}。请确认是否仍要添加，或修改 name/menu。`);
+  }
+  const client = requireClientType(input.clientType);
+  const roleId = await resolveApplicationRoleId(input.application);
+  const payload = {
+    roleId,
+    type: client.id,
+    parentId: preview.proposed.parentId,
+    menu: preview.proposed.menu,
+    name: preview.proposed.name,
+    orderSort: preview.proposed.orderSort,
+    isCache: preview.proposed.isCache,
+    isIcon: preview.proposed.isIcon,
+    iconName: preview.proposed.iconName,
+    isEnabled: preview.proposed.isEnabled,
+  };
+
+  return withAuthRetry(async (token) => {
+    const result = await postJson<unknown>(
+      "/admin/Application/AddAppModule",
+      payload,
+      { token, pageTitle: OP_PAGE, useTitle: "新增菜单" },
+    );
+    const data = assertSuccess(result, "新增应用菜单");
+
+    const tree = await listMenuModules({
+      application: input.application,
+      clientType: input.clientType,
+    });
+    const created =
+      flattenMenuModules(tree).find(
+        (row) =>
+          Number(row.parentId ?? 0) === preview.proposed.parentId &&
+          String(row.name ?? "").trim() === preview.proposed.name &&
+          String(row.menu ?? "").trim() === preview.proposed.menu,
+      ) ?? null;
+
+    return {
+      added: true,
+      application: preview.application,
+      clientType: preview.clientType,
+      parent: preview.parent,
+      menu: created
+        ? {
+            id: created.id,
+            parentId: created.parentId,
+            name: created.name,
+            menu: created.menu,
+            orderSort: created.orderSort,
+            isEnabled: created.isEnabled,
+          }
+        : preview.proposed,
+      apiData: data ?? null,
+    };
+  });
+}
+
 /** 修改应用菜单（含 apiCodeJoins 应用权限码列） */
 export async function updateAppMenu(payload: Record<string, unknown>) {
   return withAuthRetry(async (token) => {
