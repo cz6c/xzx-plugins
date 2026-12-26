@@ -78,6 +78,15 @@ function decorate(bug, project) {
 async function buildIndex(clientRef) {
   const client = clientRef || defaultClient;
   const projects = await client.listProjects();
+  // 经典版（12.x）没有可用的“我的缺陷”过滤，project-bug 列表也不含全部由我解决的缺陷；
+  // 直接走 my-bug-resolvedBy 全量分页，才拿得到完整的“由我解决”清单（如选品站 189 条）。
+  if (client.mode === "classic" && typeof client.myResolvedBugs === "function") {
+    const res = await client.myResolvedBugs();
+    const pmap = new Map(projects.map((p) => [String(p.id), p]));
+    const rows = res.bugs.map((b) => decorate(b, pmap.get(String(b.project)) || { id: 0, name: "选品站" }));
+    process.stderr.write(`[zentao-mcp] 经典模式 由我解决 bug ${rows.length}/${res.total}\n`);
+    return { builtAt: Date.now(), projects, bugs: rows };
+  }
   const allowed = config.bugProjectIDs;
   const targets = allowed.length
     ? projects.filter((p) => allowed.includes(String(p.id)))

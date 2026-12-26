@@ -87,6 +87,8 @@ export class ZentaoClient {
     this.user = null;
     /** classic 模式下从响应里顺带收集的 {account: realname} 映射 */
     this.usersCache = new Map();
+    /** classic 模式：每个项目的缺陷总数缓存（分页路径需要 recTotal 段） */
+    this.bugTotals = new Map();
   }
 
   /** 经典模式的公共 GET：跟踪 set-cookie 里的 zentaosid，健壮解析 JSON */
@@ -256,12 +258,23 @@ export class ZentaoClient {
       return { ...d.task, actions: d.actions || d.history || [] };
     }
     // GET /projects/{id}/bugs → 项目 bug 列表
+    // 经典（12.x）列表默认每页 20 条且不认 ?pageID=，真实分页靠路径段：
+    //   /project-bug-{pid}-{orderBy}-{browseType}-{param}-{?}-{recTotal}-{recPerPage}-{page}.json
     if (/^\/projects\/[^/]+\/bugs$/.test(seg)) {
       const pid = id(seg.split("/")[2]);
-      const d = this.#classicData(await this.#classicGet(`/project-bug-${pid}.json`));
-      const dict = d.bugs || {};
-      const bugs = Object.values(dict);
-      return { bugs, total: Number(d.pager?.recTotal ?? bugs.length) };
+      const page = Math.max(1, Number(query?.page) || 1);
+      const size = Math.min(100, Math.max(1, Number(query?.recPerPage) || 20));
+      let total = this.bugTotals.get(pid);
+      if (!total) {
+        const first = this.#classicData(await this.#classicGet(`/project-bug-${pid}.json`));
+        total = Number(first.pager?.recTotal ?? first.recTotal ?? 0) || Object.keys(first.bugs || {}).length;
+        if (total) this.bugTotals.set(pid, total);
+      }
+      const d = this.#classicData(
+        await this.#classicGet(`/project-bug-${pid}-id_asc-0-0-0-${total}-${size}-${page}.json`),
+      );
+      const bugs = Object.values(d.bugs || {});
+      return { bugs, total: Number(d.pager?.recTotal ?? d.recTotal ?? total) || total };
     }
     // GET /bugs/{id} → bug 详情
     if (/^\/bugs\/[^/]+$/.test(seg)) {
@@ -300,10 +313,44 @@ export class ZentaoClient {
     return { tasks: Object.values(d.tasks || {}), total: Number(d.recTotal ?? 0) };
   }
 
-  /** classic 模式专用：我完成的任务（按完成时间倒序，第一页） */
+  /** classic 模式专用：我完成的任务（全部分页；分页靠路径段 recTotal/size/page） */
   async myFinishedTasks() {
-    const d = this.#classicData(await this.#classicGet("/my-task-finishedBy.json"));
-    return { tasks: Object.values(d.tasks || {}), total: Number(d.recTotal ?? 0) };
+    const size = 100;
+    const first = this.#classicData(await this.#classicGet("/my-task-finishedBy.json"));
+    const total = Number(first.pager?.recTotal ?? first.recTotal ?? 0);
+    const byID = new Map();
+    for (const t of Object.values(first.tasks || {})) byID.set(String(t.id), t);
+    if (total > Object.keys(first.tasks || {}).length) {
+      const pages = Math.ceil(total / size);
+      const rest = await pool(Array.from({ length: pages }, (_, i) => i + 1), 3, async (page) => {
+        const d = this.#classicData(
+          await this.#classicGet(`/my-task-finishedBy-id_desc-${total}-${size}-${page}.json`),
+        );
+        return Object.values(d.tasks || {});
+      });
+      for (const chunk of rest) for (const t of chunk) byID.set(String(t.id), t);
+    }
+    return { tasks: [...byID.values()], total: total || byID.size };
+  }
+
+  /** classic 模式专用：由我解决的缺陷（全部分页；分页靠路径段 recTotal/size/page） */
+  async myResolvedBugs() {
+    const size = 100;
+    const first = this.#classicData(await this.#classicGet("/my-bug-resolvedBy.json"));
+    const total = Number(first.pager?.recTotal ?? first.recTotal ?? 0);
+    const byID = new Map();
+    for (const b of Object.values(first.bugs || {})) byID.set(String(b.id), b);
+    const pages = Math.ceil(total / size);
+    if (pages > 1 || total > Object.keys(first.bugs || {}).length) {
+      const rest = await pool(Array.from({ length: pages }, (_, i) => i + 1), 3, async (page) => {
+        const d = this.#classicData(
+          await this.#classicGet(`/my-bug-resolvedBy-id_desc-${total}-${size}-${page}.json`),
+        );
+        return Object.values(d.bugs || {});
+      });
+      for (const chunk of rest) for (const b of chunk) byID.set(String(b.id), b);
+    }
+    return { bugs: [...byID.values()], total: total || byID.size };
   }
 
   async #fetchRaw(method, path, { query, body, skipAuth = false } = {}) {
