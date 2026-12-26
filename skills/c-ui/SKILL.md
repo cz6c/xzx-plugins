@@ -29,13 +29,15 @@ disable-model-invocation: true
 
 ## 项目归属映射
 
-| 禅道项目 | 本地仓库 |
-| --- | --- |
-| 25 HALLERP1.0展厅 | E:\TSB\HallErpTenant |
-| 31 TSBERP1.0 | E:\TSB\TradeErp |
-| 36 TSBERP2.0 | E:\TSB\NewTradeErpPC |
-| 21 Tsb_小竹熊2.0 | E:\TSB\LittleBearPC\tsb |
-| 24 Tsb_小竹熊1.0 | E:\TSB\LittleBearPC\toys-bear-new |
+| 禅道项目 | 本地仓库 | 对外业务口径 |
+| --- | --- | --- |
+| 25 HALLERP1.0展厅 | E:\TSB\HallErpTenant | 展厅系统 |
+| 31 TSBERP1.0 | E:\TSB\TradeErp | 贸易系统 |
+| 36 TSBERP2.0 | E:\TSB\NewTradeErpPC | 新贸易系统 |
+| 21 Tsb_小竹熊2.0 | E:\TSB\LittleBearPC\tsb | 选品前台 |
+| 24 Tsb_小竹熊1.0 | E:\TSB\LittleBearPC\toys-bear-new | 选品后台 |
+
+> **口径与任务归属**：「对外业务口径」仅用于对外交流称呼，不参与仓库判定。当前多数选品前 / 后台需求（含近期询盘工具、AI 工具）的禅道任务都建在 `Tsb_小竹熊2.0` 下；任务挂在 2.0 不代表代码一定在 `LittleBearPC\tsb`，仍以任务名称 / 描述与本地仓现状消歧，不确定时先向用户确认。
 
 非当前仓 → 告知并 `move_agent_to_root`，禁止跨仓改。
 
@@ -95,7 +97,7 @@ disable-model-invocation: true
 | `TradeErp` | `export_sales` | 同上 |
 | `NewTradeErpPC` | `new_export_sales` | 同上 |
 | `toys-bear-new`（选品后台） | — | **不调 e-auth**；明细给人手工加（字段：父级、菜单名、组件名与 `dynamicRouting.js` 一致、路由、国际化、排序、是否激活；按钮名称+调用参数；无按钮写「无」） |
-| `LittleBearPC\tsb` | — | 不套选品后台手填表；有鉴权跟该仓现状，方案注明 |
+| `LittleBearPC\tsb`（选品前台） | — | 不套选品后台手填表；有鉴权跟该仓现状，方案注明 |
 
 默认端：`clientType=pc`，除非用户指定其它端。
 

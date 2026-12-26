@@ -22,13 +22,15 @@ disable-model-invocation: true
 
 ## 项目归属映射
 
-| 禅道项目 ID / 名 | 本地仓库 |
-| --- | --- |
-| 25 HALLERP1.0展厅 | E:\TSB\HallErpTenant |
-| 31 TSBERP1.0 | E:\TSB\TradeErp |
-| 36 TSBERP2.0 | E:\TSB\NewTradeErpPC |
-| 21 Tsb_小竹熊2.0 | E:\TSB\LittleBearPC\tsb |
-| 24 Tsb_小竹熊1.0 | E:\TSB\LittleBearPC\toys-bear-new |
+| 禅道项目 ID / 名 | 本地仓库 | 对外业务口径 |
+| --- | --- | --- |
+| 25 HALLERP1.0展厅 | E:\TSB\HallErpTenant | 展厅系统 |
+| 31 TSBERP1.0 | E:\TSB\TradeErp | 贸易系统 |
+| 36 TSBERP2.0 | E:\TSB\NewTradeErpPC | 新贸易系统 |
+| 21 Tsb_小竹熊2.0 | E:\TSB\LittleBearPC\tsb | 选品前台 |
+| 24 Tsb_小竹熊1.0 | E:\TSB\LittleBearPC\toys-bear-new | 选品后台 |
+
+> **口径与任务归属**：「对外业务口径」仅用于对外交流称呼，不参与下述仓库判定。当前多数选品前 / 后台需求（含近期询盘工具、AI 工具）的禅道任务都建在 `Tsb_小竹熊2.0` 下；任务挂在 2.0 不代表代码一定在 `LittleBearPC\tsb`，仍以任务名称 / 描述与本地仓现状消歧，不确定时先向用户确认。
 
 1. **所属项目优先**：`zentao_bug_get` 项目命中上表 → 对应仓库。
 2. **所属产品兜底**：项目空/0/未映射时，按产品名：`TSBERP2.0`/新外贸/新贸易 → `NewTradeErpPC`；`TSBERP1.0`/旧贸易 → `TradeErp`；`HALL`/展厅 → `HallErpTenant`；`小竹熊2.0`/`Tsb_小竹熊2` → `LittleBearPC\tsb`；`小竹熊1.0`/`Tsb_小竹熊1` → `LittleBearPC\toys-bear-new`。
