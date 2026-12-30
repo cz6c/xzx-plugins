@@ -24,8 +24,12 @@ export function findChrome() {
   return found;
 }
 
+export function getProfileDir() {
+  return process.env.DINGTALK_PROFILE_DIR || path.join(os.homedir(), ".workbuddy", "e-dingtalk-profile");
+}
+
 export function profileDir() {
-  const dir = process.env.DINGTALK_PROFILE_DIR || path.join(os.homedir(), ".workbuddy", "e-dingtalk-profile");
+  const dir = getProfileDir();
   fs.mkdirSync(dir, { recursive: true });
   // Chrome 异常退出可能残留单例锁，清理后再启动
   for (const name of ["SingletonLock", "SingletonSocket", "SingletonCookie"]) {
@@ -112,15 +116,16 @@ class CdpConnection {
     });
   }
 
-  async evaluate(expression) {
+  async evaluate(expression, timeoutMs = 180000) {
     const r = await this.send("Runtime.evaluate", {
       expression,
       returnByValue: true,
       awaitPromise: true,
       userGesture: true,
-    });
+    }, timeoutMs);
     if (r.exceptionDetails) {
-      throw new Error(r.exceptionDetails.text || r.exceptionDetails.exception?.description || "页面脚本执行失败");
+      const detail = r.exceptionDetails.exception?.description || r.exceptionDetails.exception?.value || r.exceptionDetails.text;
+      throw new Error(`页面脚本执行失败: ${detail || "unknown"}`);
     }
     return r.result?.value;
   }
