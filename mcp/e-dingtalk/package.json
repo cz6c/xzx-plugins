@@ -1,0 +1,13 @@
+{
+  "name": "e-dingtalk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "钉钉文档链接内容读取 MCP（独立 Chrome profile + 用户扫码登录，零管理员/零密钥）",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "e-dingtalk": "server.mjs"
+  }
+}

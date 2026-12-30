@@ -9,6 +9,7 @@
     "setup:e-action-log": "npm --prefix mcp/e-action-log ci && npm --prefix mcp/e-action-log run build",
     "setup:e-auth": "npm --prefix mcp/e-auth ci && npm --prefix mcp/e-auth run build",
     "setup:zentao": "npm --prefix mcp/zentao ci",
-    "setup:moke-rp": "npm --prefix mcp/moke-rp ci"
+    "setup:moke-rp": "npm --prefix mcp/moke-rp ci",
+    "e-dingtalk": "node mcp/e-dingtalk/server.mjs"
   }
 }

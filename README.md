@@ -51,4 +51,5 @@ npm run setup   # Node >= 20
 
 - MCP 用 `${CURSOR_PLUGIN_ROOT}`；各服务读同目录 `.env`
 - `moke-rp` 截图需本机 Chrome / Edge
+- `e-dingtalk` 零密钥、零依赖（Node >= 22）：首次调用弹出独立 Chrome 窗口扫码登录公司钉钉文档，登录态保存在仓库外 `~/.workbuddy/e-dingtalk-profile`，读取后自动关闭窗口；用于让 AI 读取钉钉文档正文
 - **私有仓专用**（含密钥），勿公开发布

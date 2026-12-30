@@ -19,6 +19,7 @@ disable-model-invocation: true
   - 查 Torna / 验证「接口是否存在」
   - 接真实业务 API、去 mock、字段对账表
   - 因「以后可能有接口」扩范围外控件
+  - **把需求中的后端数据规则写进前端**（业务校验/计算/落库/状态流转等，见 `rules/c-change-scope.mdc` 实测模式判例）
   - **未向用户出示明细并获确认前**，调用任何权限/词库写接口（铁律，见下）
 
 ## 总原则
@@ -48,12 +49,14 @@ disable-model-invocation: true
 - 有编号 → `zentao_task_get({ id })`。
 - 无编号 → `zentao_my_tasks({ refresh: true })` → 陈列勾选（等用户答复）。
 
-### 2. UI 原型门禁（硬性）
+### 2. 读任务描述 / 需求 → 前后端拆解 → UI 原型门禁（硬性）
 
-1. 读任务描述/备注；提取慕客 RP 或截图。
-2. **无慕客且无截图** → 停，要求补充，不得硬猜布局。
-3. **有慕客** → moke-rp：`rp_list_pages` → 定位 page → `rp_get_artboard` + `rp_screenshot` → Read PNG。
-4. **仅截图** → Read 读图。
+1. 读任务描述/备注；提取**钉钉文档链接**与慕客 RP 或截图。
+2. **前后端规则拆解（必做，任何需求来源）**：读完任务描述/用户指令后，按 `rules/c-change-scope.mdc`「前后端规则拆解」逐条归属——**前端交互层**（本阶段可实现）与**后端数据规则**（禁止写进前端）；拿不准对照该 rule「NewTradeErpPC 实测职责模式」判例。
+3. **有钉钉文档链接**（用户给出或任务描述/备注含 `alidocs.dingtalk.com`）→ 立即 `dingtalk_doc_read({ url })` 读正文（读任务描述之后执行），与任务描述结合深入理解需求后再拆解。读取失败如实报告并请用户协助，不硬猜。
+4. **无慕客且无截图** → 停，要求补充，不得硬猜布局。
+5. **有慕客** → moke-rp：`rp_list_pages` → 定位 page → `rp_get_artboard` + `rp_screenshot` → Read PNG。
+6. **仅截图** → Read 读图。
 
 ### 3. 定位 → 出方案 →（确认后）改代码
 
@@ -146,6 +149,7 @@ disable-model-invocation: true
 | 场景 | 必用/可用 | 禁止 |
 | --- | --- | --- |
 | 任务 | `zentao_*` | — |
+| 需求文档 | `dingtalk_doc_read`（用户提供钉钉链接时，读任务描述后执行） | 用它代查禅道/Torna/慕客/admin；读不到硬猜内容 |
 | 慕客 | `rp_*` | 浏览器打开慕客 |
 | 权限 | e-auth：`app_menu_*` / `app_permission_*`（及确认后的 `app_api_code_*`） | 未确认就写；浏览器代建 |
 | 操作日志 | e-action-log：`lexicon_*`（**选品不用**） | 选品仓调用词库 |
@@ -155,6 +159,11 @@ disable-model-invocation: true
 
 ```
 ## 任务 #<编号> <标题>（UI 静态还原）
+
+### 需求理解（必填）
+- 任务描述（+ 文档，如有）：<结合后对本次范围的补充>
+- 前端交互层：<本阶段实现>
+- 后端数据规则：<不写进前端；接口未提供记【对接问题】/【范围外】>
 
 ### 开发方案
 - 改动文件：<文件:行>

@@ -2,7 +2,7 @@
 name: c-bugfix
 description: >-
   禅道 Bug 修复工作流：拉激活 Bug → 陈列勾选 → 方案 → 用户确认后改代码。
-  全程禁浏览器；接口/日志/权限/禅道/慕客必须走本插件 MCP（e-torna、e-action-log、e-auth、zentao、moke-rp）。
+  全程禁浏览器代查业务系统；接口/日志/权限/禅道/慕客必须走本插件 MCP（e-torna、e-action-log、e-auth、zentao、moke-rp），钉钉需求文档用 e-dingtalk（独立 profile，无需管理员）。
   Use when the user invokes /c-bugfix, or explicitly asks to fix/list 禅道 Bug / 激活 Bug / bugfix workflow.
 disable-model-invocation: true
 ---
@@ -17,7 +17,7 @@ disable-model-invocation: true
 
 - **默认只出修复方案**：不改文件、不 git、不回写禅道。
 - **代码改动必须由用户显式同意后才动手**。
-- **全程禁用浏览器工具**：不用 browser_use、cursor-ide-browser、Playwright；不打开 Torna / 禅道 / admin / 慕客网页；不用对业务页截图验证。只用 Grep / Read / Glob / Edit / Shell 与本插件 MCP。
+- **全程禁用浏览器工具**：不用 browser_use、cursor-ide-browser、Playwright；不打开 Torna / 禅道 / admin / 慕客网页；不用对业务页截图验证。只用 Grep / Read / Glob / Edit / Shell 与本插件 MCP。本插件 `e-dingtalk` 读取用户提供的钉钉需求文档属例外（仍禁止用它代查业务系统）。
 - **方案只保留「改什么」**：砍掉根因分析、影响范围、回归点。
 
 ## 项目归属映射
@@ -60,7 +60,9 @@ disable-model-invocation: true
 
 ### 3. 读详情 → UI 原型门禁（按需）→ 定位 → 出方案
 
-1. `zentao_bug_get` 取详情（复现空则「待补充」）；提取慕客链接或截图。
+1. `zentao_bug_get` 取详情（复现空则「待补充」）；提取钉钉文档链接、慕客链接或截图。
+   - **读 Bug 描述之后必做前后端规则拆解**（任何需求来源）：按 `rules/c-change-scope.mdc`「前后端规则拆解」判断问题归属——**前端交互层**可修；**后端数据规则**（校验/计算/落库/状态流转）导致的现象不得用前端冗余逻辑掩盖，应记【对接问题】/【范围外】并请后端确认。拿不准对照该 rule「NewTradeErpPC 实测职责模式」判例。
+   - **有钉钉文档地址**（用户给出或描述/备注含 `alidocs.dingtalk.com`）→ `dingtalk_doc_read({ url })` 读正文，与 Bug 描述结合理解需求后再拆解。读取失败如实报告并请用户协助，不硬猜。
 2. **UI 原型门禁**：仅对齐设计稿 / UI 样式 / 文案对照原型时启用；纯逻辑/接口/权限跳过。
    - 无慕客且无截图 → 停，要求补充，不得硬猜。
    - 有慕客 → **moke-rp**（或等价）：`rp_list_pages` → `rp_get_artboard` + `rp_screenshot` → Read PNG。
@@ -73,6 +75,7 @@ disable-model-invocation: true
 
 | 场景 | 必用工具 |
 | --- | --- |
+| 需求文档 | `dingtalk_doc_read`（用户提供钉钉链接时，读描述后执行；禁止代查业务系统） |
 | 接口字段 | `torna_search_api` → `torna_get_api_detail` |
 | 操作日志 | `lexicon_*` |
 | 权限 | `auth_*` / `app_menu_*` / `app_permission_*` / `app_api_code_*` |

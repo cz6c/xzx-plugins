@@ -32,6 +32,11 @@
       "command": "node",
       "args": ["${CURSOR_PLUGIN_ROOT}/mcp/moke-rp/server.mjs"],
       "cwd": "${CURSOR_PLUGIN_ROOT}/mcp/moke-rp"
+    },
+    "e-dingtalk": {
+      "command": "node",
+      "args": ["${CURSOR_PLUGIN_ROOT}/mcp/e-dingtalk/server.mjs"],
+      "cwd": "${CURSOR_PLUGIN_ROOT}/mcp/e-dingtalk"
     }
   }
 }
