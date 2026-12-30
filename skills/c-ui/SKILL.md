@@ -114,7 +114,7 @@ disable-model-invocation: true
    - 用户再确认 → `app_permission_add` 且 **`confirmed=true`**
 
 2. **新菜单**（AddAppModule）  
-   - AskQuestion：应用、端、父级（`parentId`，0=顶级）、菜单名 `name`、组件名 `menu`（子菜单必填，对应 `defineOptions.name`）  
+   - AskQuestion：应用、端、父级（`parentId`，0=顶级）、菜单名 `menu`、组件名 `name`（对应 `defineOptions.name`）、组件路径 `component`  
    - `app_menu_prepare_add` → 展示预览（父级、拟提交字段、同级冲突）  
    - 用户再确认 → `app_menu_add` 且 **`confirmed=true`**  
    - 默认：`isEnabled=false`、`isCache=true`、`isIcon=false`、`orderSort=0`（与后台新建一致）；用户另有要求再改  

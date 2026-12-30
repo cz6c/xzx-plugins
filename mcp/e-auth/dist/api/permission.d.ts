@@ -19,6 +19,8 @@ export interface MenuModuleRow {
     menu?: string;
     name?: string;
     icon?: string;
+    component?: string;
+    isDisplayDataScope?: boolean;
     orderSort?: number;
     isCache?: boolean;
     isIcon?: boolean;
@@ -188,10 +190,12 @@ export interface PrepareAddMenuInput {
     clientType: HallClientTypeKey;
     /** 0 = 顶级菜单；否则为父级菜单 id */
     parentId: number | string;
-    /** 菜单名称（展示名） */
+    /** 菜单名，后台表单字段 menu，侧栏标题 */
+    menu: string;
+    /** 组件名，后台表单字段 name，对应前端 defineOptions.name */
     name: string;
-    /** 组件名，对应前端 defineOptions.name；顶级可空 */
-    menu?: string;
+    /** 组件路径，后台表单字段 component */
+    component?: string;
     orderSort?: number;
     isCache?: boolean;
     isIcon?: boolean;
@@ -242,8 +246,9 @@ export declare function prepareAddMenu(input: PrepareAddMenuInput): Promise<{
     };
     proposed: {
         parentId: number;
-        name: string;
         menu: string;
+        name: string;
+        component: string;
         orderSort: number;
         isCache: boolean;
         isIcon: boolean;
@@ -257,8 +262,9 @@ export declare function prepareAddMenu(input: PrepareAddMenuInput): Promise<{
         path: string;
         fields: {
             parentId: number;
-            name: string;
             menu: string;
+            name: string;
+            component: string;
             orderSort: number;
             isCache: boolean;
             isIcon: boolean;
@@ -316,8 +322,9 @@ export declare function addAppMenu(input: PrepareAddMenuInput & {
     };
     menu: {
         parentId: number;
-        name: string;
         menu: string;
+        name: string;
+        component: string;
         orderSort: number;
         isCache: boolean;
         isIcon: boolean;
@@ -328,6 +335,7 @@ export declare function addAppMenu(input: PrepareAddMenuInput & {
         parentId: number | undefined;
         name: string | undefined;
         menu: string | undefined;
+        component: string;
         orderSort: number | undefined;
         isEnabled: string | boolean | undefined;
     };
@@ -372,4 +380,203 @@ export declare function listApplicationCatalog(): {
     }];
     source: string;
 };
+export interface PrepareUpdateMenuInput {
+    application: HallApplicationId;
+    clientType: HallClientTypeKey;
+    moduleId: string | number;
+    /** 菜单名，后台表单字段 menu，侧栏标题 */
+    menu?: string;
+    /** 组件名，后台表单字段 name，对应前端 defineOptions.name */
+    name?: string;
+    /** 组件路径 */
+    component?: string;
+    parentId?: number | string;
+    orderSort?: number;
+    isCache?: boolean;
+    isIcon?: boolean;
+    icon?: string;
+    iconName?: string;
+    isEnabled?: boolean;
+    isDisplayDataScope?: boolean;
+}
+/** 修改菜单预览：只覆盖传入字段，其余按当前行回显。字段含义与后台编辑菜单弹窗一致。 */
+export declare function prepareUpdateMenu(input: PrepareUpdateMenuInput): Promise<{
+    application: {
+        readonly id: "exhibition";
+        readonly name: "展厅系统";
+        readonly code: "Exhibition";
+    } | {
+        readonly id: "domestic_sale";
+        readonly name: "内销系统";
+        readonly code: "DomesticSale";
+    } | {
+        readonly id: "export_sales";
+        readonly name: "外贸系统";
+        readonly code: "ExportSales";
+    } | {
+        readonly id: "new_export_sales";
+        readonly name: "新外贸系统";
+        readonly code: "NewExportSales";
+    };
+    clientType: {
+        readonly id: 0;
+        readonly key: "pc";
+        readonly label: "PC端权限";
+    } | {
+        readonly id: 1;
+        readonly key: "scanner";
+        readonly label: "扫码枪权限";
+    } | {
+        readonly id: 2;
+        readonly key: "app";
+        readonly label: "APP端权限";
+    } | {
+        readonly id: 3;
+        readonly key: "meeting_app";
+        readonly label: "洽谈室APP权限";
+    };
+    before: {
+        id: string | number;
+        parentId: number;
+        menu: string;
+        name: string;
+        component: string;
+        orderSort: number;
+        isEnabled: boolean;
+        isCache: boolean;
+        pList: {
+            id: string | number;
+            name: string;
+            code: string;
+        }[];
+    };
+    proposed: {
+        id: string | number;
+        parentId: number;
+        menu: string;
+        name: string;
+        component: string;
+        orderSort: number;
+        isEnabled: boolean;
+        isCache: boolean;
+    };
+    changes: {
+        field: string;
+        label: string;
+        from: unknown;
+        to: unknown;
+    }[];
+    payload: {
+        id: string | number;
+        parentId: number;
+        menu: string;
+        name: string;
+        icon: string;
+        component: string;
+        orderSort: number;
+        apiCodeJoins: string;
+        isCache: boolean;
+        isIcon: boolean;
+        iconName: string;
+        isEnabled: boolean;
+        isDisplayDataScope: boolean;
+        roleId: number;
+        type: 0 | 1 | 2 | 3;
+    };
+    uiPath: string;
+    api: {
+        path: string;
+        fields: {
+            id: string | number;
+            parentId: number;
+            menu: string;
+            name: string;
+            icon: string;
+            component: string;
+            orderSort: number;
+            apiCodeJoins: string;
+            isCache: boolean;
+            isIcon: boolean;
+            iconName: string;
+            isEnabled: boolean;
+            isDisplayDataScope: boolean;
+            roleId: number;
+            type: 0 | 1 | 2 | 3;
+        };
+    };
+}>;
+/** 修改应用菜单（须 confirmed=true），写入后回读校验。 */
+export declare function updateAppMenuFields(input: PrepareUpdateMenuInput & {
+    confirmed: boolean;
+}): Promise<{
+    updated: boolean;
+    application: {
+        readonly id: "exhibition";
+        readonly name: "展厅系统";
+        readonly code: "Exhibition";
+    } | {
+        readonly id: "domestic_sale";
+        readonly name: "内销系统";
+        readonly code: "DomesticSale";
+    } | {
+        readonly id: "export_sales";
+        readonly name: "外贸系统";
+        readonly code: "ExportSales";
+    } | {
+        readonly id: "new_export_sales";
+        readonly name: "新外贸系统";
+        readonly code: "NewExportSales";
+    };
+    clientType: {
+        readonly id: 0;
+        readonly key: "pc";
+        readonly label: "PC端权限";
+    } | {
+        readonly id: 1;
+        readonly key: "scanner";
+        readonly label: "扫码枪权限";
+    } | {
+        readonly id: 2;
+        readonly key: "app";
+        readonly label: "APP端权限";
+    } | {
+        readonly id: 3;
+        readonly key: "meeting_app";
+        readonly label: "洽谈室APP权限";
+    };
+    changes: {
+        field: string;
+        label: string;
+        from: unknown;
+        to: unknown;
+    }[];
+    after: {
+        id: string | number;
+        parentId: number;
+        menu: string;
+        name: string;
+        component: string;
+        orderSort: number;
+        isEnabled: boolean;
+        isCache: boolean;
+        pList: {
+            id: string | number;
+            name: string;
+            code: string;
+        }[];
+    };
+    verification: {
+        match: boolean;
+        mismatches: {
+            field: string;
+            expected: unknown;
+            actual: string | number | boolean | {
+                id: string | number;
+                name: string;
+                code: string;
+            }[];
+        }[];
+        permissionsPreserved: boolean;
+    };
+}>;
 //# sourceMappingURL=permission.d.ts.map

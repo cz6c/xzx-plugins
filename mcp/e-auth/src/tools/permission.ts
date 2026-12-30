@@ -8,6 +8,8 @@ import {
   listMenuModules,
   prepareAddMenu,
   prepareAddPermission,
+  prepareUpdateMenu,
+  updateAppMenuFields,
 } from "../api/permission.js";
 import {
   prepareApiCodeSync,
@@ -181,11 +183,14 @@ export function registerPermissionTools(server: McpServer): void {
     parentId: z
       .union([z.string(), z.number()])
       .describe("父菜单 id；0=顶级菜单。来自 app_permission_list_menus"),
-    name: z.string().describe("菜单名称（展示名）"),
-    menu: z
+    menu: z.string().describe("菜单名，后台表单字段 menu，侧栏显示这个值"),
+    name: z
+      .string()
+      .describe("组件名，后台表单字段 name，对应前端 defineOptions.name"),
+    component: z
       .string()
       .optional()
-      .describe("组件名，对应前端 defineOptions.name；子菜单必填，顶级可空"),
+      .describe("组件路径，后台表单字段 component，例如 tsWarehouseShipment/tsSchedulingPlan/index"),
     orderSort: z.number().optional().describe("排序，默认 0"),
     isCache: z.boolean().optional().describe("是否缓存，默认 true"),
     isIcon: z.boolean().optional().describe("是否图标，默认 false"),
@@ -198,7 +203,7 @@ export function registerPermissionTools(server: McpServer): void {
     {
       title: "Prepare Add App Menu",
       description:
-        "新建菜单前预览（AddAppModule）：父级、同级冲突、拟提交字段。必须先 AskQuestion 选定 application/clientType/parentId/name/menu。",
+        "新建菜单前预览（AddAppModule）：父级、同级冲突、拟提交字段。必须先 AskQuestion 选定 application/clientType/parentId/menu（菜单名）/name（组件名）/component（组件路径）。",
       inputSchema: menuAddBaseSchema,
     },
     async (input) => {
@@ -311,6 +316,70 @@ export function registerPermissionTools(server: McpServer): void {
     async (input) => {
       try {
         return toolJson(await syncMenuApiCodes(input));
+      } catch (error) {
+        return toolError(error instanceof Error ? error.message : String(error));
+      }
+    },
+  );
+
+  const menuUpdateBaseSchema = {
+    application: applicationSchema,
+    clientType: clientTypeSchema,
+    moduleId: z
+      .union([z.string(), z.number()])
+      .describe("要修改的菜单 id，来自 app_permission_list_menus"),
+    menu: z.string().optional().describe("菜单名，后台表单字段 menu，侧栏显示这个值"),
+    name: z
+      .string()
+      .optional()
+      .describe("组件名，后台表单字段 name，对应前端 defineOptions.name"),
+    component: z.string().optional().describe("组件路径，例如 tsWarehouseShipment/tsSchedulingPlan/index"),
+    parentId: z
+      .union([z.string(), z.number()])
+      .optional()
+      .describe("父菜单 id；0=顶级菜单"),
+    orderSort: z.number().optional().describe("排序"),
+    isCache: z.boolean().optional().describe("是否缓存"),
+    isIcon: z.boolean().optional().describe("是否提示 NEW"),
+    icon: z.string().optional().describe("菜单图标"),
+    iconName: z.string().optional().describe("图标名"),
+    isEnabled: z.boolean().optional().describe("是否激活"),
+    isDisplayDataScope: z.boolean().optional().describe("是否显示数据权限"),
+  };
+
+  server.registerTool(
+    "app_menu_prepare_update",
+    {
+      title: "Prepare Update App Menu",
+      description:
+        "修改菜单前预览（UptAppMenu）。只改传入字段，其余按当前菜单回显。menu=菜单名，name=组件名，component=组件路径，与后台编辑菜单弹窗一致。不写库。",
+      inputSchema: menuUpdateBaseSchema,
+    },
+    async (input) => {
+      try {
+        return toolJson(await prepareUpdateMenu(input));
+      } catch (error) {
+        return toolError(error instanceof Error ? error.message : String(error));
+      }
+    },
+  );
+
+  server.registerTool(
+    "app_menu_update",
+    {
+      title: "Update App Menu",
+      description:
+        "调用 UptAppMenu 修改菜单并回读校验。必须先 app_menu_prepare_update、向用户展示变更并 confirmed=true。用户说不要问也不能跳过 confirmed。menu=菜单名，name=组件名，component=组件路径。",
+      inputSchema: {
+        ...menuUpdateBaseSchema,
+        confirmed: z
+          .boolean()
+          .describe("用户已确认修改菜单，否则不得调用"),
+      },
+    },
+    async (input) => {
+      try {
+        return toolJson(await updateAppMenuFields(input));
       } catch (error) {
         return toolError(error instanceof Error ? error.message : String(error));
       }

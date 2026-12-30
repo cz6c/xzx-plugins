@@ -165,14 +165,15 @@ export async function prepareAddMenu(input) {
     const appMeta = findApplication(input.application);
     const client = requireClientType(input.clientType);
     const parentId = normalizeMenuParentId(input.parentId);
-    const name = String(input.name ?? "").trim();
-    if (!name) {
-        throw new Error("菜单名称 name 不能为空");
+    const menuTitle = String(input.menu ?? "").trim();
+    if (!menuTitle) {
+        throw new Error("菜单名 menu 不能为空");
     }
-    const menuComponent = String(input.menu ?? "").trim();
-    if (parentId !== 0 && !menuComponent) {
-        throw new Error("子菜单必须填写组件名 menu（对应前端 defineOptions.name）");
+    const componentName = String(input.name ?? "").trim();
+    if (!componentName) {
+        throw new Error("组件名 name 不能为空（对应前端 defineOptions.name）");
     }
+    const componentPath = String(input.component ?? "").trim();
     const tree = await listMenuModules({
         application: input.application,
         clientType: input.clientType,
@@ -188,13 +189,13 @@ export async function prepareAddMenu(input) {
     const siblings = parentId === 0
         ? tree.filter((row) => Number(row.parentId ?? 0) === 0)
         : flat.filter((row) => Number(row.parentId ?? 0) === parentId);
-    const duplicateName = siblings.find((row) => String(row.name ?? "").trim() === name);
-    const duplicateMenu = menuComponent &&
-        siblings.find((row) => String(row.menu ?? "").trim() === menuComponent);
+    const duplicateMenu = siblings.find((row) => String(row.menu ?? "").trim() === menuTitle);
+    const duplicateName = siblings.find((row) => String(row.name ?? "").trim() === componentName);
     const proposed = {
         parentId,
-        name,
-        menu: menuComponent,
+        menu: menuTitle,
+        name: componentName,
+        component: componentPath,
         orderSort: input.orderSort ?? 0,
         isCache: input.isCache ?? true,
         isIcon: input.isIcon ?? false,
@@ -215,8 +216,8 @@ export async function prepareAddMenu(input) {
         proposed,
         siblingCount: siblings.length,
         warnings: [
-            duplicateName ? `同级已存在菜单名称「${name}」` : null,
-            duplicateMenu ? `同级已存在组件名「${menuComponent}」` : null,
+            duplicateMenu ? `同级已存在菜单名「${menuTitle}」` : null,
+            duplicateName ? `同级已存在组件名「${componentName}」` : null,
         ].filter(Boolean),
         uiPath: "系统设置 → 应用管理 → 菜单管理 → 对应端 Tab → 新增菜单",
         api: {
@@ -246,6 +247,7 @@ export async function addAppMenu(input) {
         parentId: preview.proposed.parentId,
         menu: preview.proposed.menu,
         name: preview.proposed.name,
+        component: preview.proposed.component,
         orderSort: preview.proposed.orderSort,
         isCache: preview.proposed.isCache,
         isIcon: preview.proposed.isIcon,
@@ -273,6 +275,7 @@ export async function addAppMenu(input) {
                     parentId: created.parentId,
                     name: created.name,
                     menu: created.menu,
+                    component: created.component ?? "",
                     orderSort: created.orderSort,
                     isEnabled: created.isEnabled,
                 }
@@ -294,6 +297,166 @@ export function listApplicationCatalog() {
         applications: HALL_APPLICATIONS,
         clientTypes: HALL_CLIENT_TYPES,
         source: "Tsb.HallErpAdmin.PC thAppManagement / thAppTypeMenuSet",
+    };
+}
+function menuSnapshot(menu) {
+    return {
+        id: menu.id,
+        parentId: menu.parentId ?? 0,
+        menu: menu.menu ?? "",
+        name: menu.name ?? "",
+        icon: menu.icon ?? "",
+        component: menu.component ?? "",
+        orderSort: menu.orderSort ?? 0,
+        apiCodeJoins: menu.apiCodeJoins ?? "",
+        isCache: menu.isCache ?? true,
+        isIcon: menu.isIcon ?? false,
+        iconName: menu.iconName ?? "",
+        isEnabled: menu.isEnabled === false ? false : true,
+        isDisplayDataScope: menu.isDisplayDataScope == null ? true : Boolean(menu.isDisplayDataScope),
+        pList: (menu.pList ?? []).map((item) => ({
+            id: item.id,
+            name: item.name,
+            code: item.code,
+        })),
+    };
+}
+/** 修改菜单预览：只覆盖传入字段，其余按当前行回显。字段含义与后台编辑菜单弹窗一致。 */
+export async function prepareUpdateMenu(input) {
+    requireApplication(input.application);
+    const client = requireClientType(input.clientType);
+    const appMeta = findApplication(input.application);
+    const tree = await listMenuModules({
+        application: input.application,
+        clientType: input.clientType,
+    });
+    const current = findMenuModule(tree, input.moduleId);
+    if (!current) {
+        throw new Error(`未找到菜单 moduleId=${input.moduleId}，请用 app_permission_list_menus 重新选择。`);
+    }
+    const before = menuSnapshot(current);
+    const proposed = { ...before };
+    const changes = [];
+    const assign = (field, label, value) => {
+        if (value === undefined)
+            return;
+        const next = typeof value === "string" ? value.trim() : value;
+        if (proposed[field] === next)
+            return;
+        changes.push({ field, label, from: proposed[field], to: next });
+        proposed[field] = next;
+    };
+    assign("menu", "菜单名", input.menu);
+    assign("name", "组件名", input.name);
+    assign("component", "组件路径", input.component);
+    if (input.parentId !== undefined) {
+        assign("parentId", "父级", normalizeMenuParentId(input.parentId));
+    }
+    assign("orderSort", "排序", input.orderSort);
+    assign("isCache", "页面缓存", input.isCache);
+    assign("isIcon", "提示NEW", input.isIcon);
+    assign("icon", "菜单图标", input.icon);
+    assign("iconName", "图标名", input.iconName);
+    assign("isEnabled", "是否激活", input.isEnabled);
+    assign("isDisplayDataScope", "数据权限", input.isDisplayDataScope);
+    if (!changes.length) {
+        throw new Error("没有要修改的菜单字段，或传入值与当前值相同。");
+    }
+    const roleId = await resolveApplicationRoleId(input.application);
+    const payload = {
+        id: proposed.id,
+        parentId: proposed.parentId,
+        menu: proposed.menu,
+        name: proposed.name,
+        icon: proposed.icon,
+        component: proposed.component,
+        orderSort: proposed.orderSort,
+        apiCodeJoins: proposed.apiCodeJoins,
+        isCache: proposed.isCache,
+        isIcon: proposed.isIcon,
+        iconName: proposed.iconName,
+        isEnabled: proposed.isEnabled,
+        isDisplayDataScope: proposed.isDisplayDataScope,
+        roleId,
+        type: client.id,
+    };
+    return {
+        application: appMeta,
+        clientType: client,
+        before: {
+            id: before.id,
+            parentId: before.parentId,
+            menu: before.menu,
+            name: before.name,
+            component: before.component,
+            orderSort: before.orderSort,
+            isEnabled: before.isEnabled,
+            isCache: before.isCache,
+            pList: before.pList,
+        },
+        proposed: {
+            id: proposed.id,
+            parentId: proposed.parentId,
+            menu: proposed.menu,
+            name: proposed.name,
+            component: proposed.component,
+            orderSort: proposed.orderSort,
+            isEnabled: proposed.isEnabled,
+            isCache: proposed.isCache,
+        },
+        changes,
+        payload,
+        uiPath: "系统设置 → 应用管理 → 菜单管理 → 对应端 Tab → 编辑菜单",
+        api: { path: "/admin/Application/UptAppMenu", fields: payload },
+    };
+}
+/** 修改应用菜单（须 confirmed=true），写入后回读校验。 */
+export async function updateAppMenuFields(input) {
+    if (!input.confirmed) {
+        throw new Error("修改菜单前必须先 app_menu_prepare_update，并向用户确认后传入 confirmed=true。");
+    }
+    const preview = await prepareUpdateMenu(input);
+    await updateAppMenu(preview.payload);
+    const tree = await listMenuModules({
+        application: input.application,
+        clientType: input.clientType,
+    });
+    const after = findMenuModule(tree, input.moduleId);
+    if (!after) {
+        throw new Error(`修改后未回读到菜单 moduleId=${input.moduleId}`);
+    }
+    const saved = menuSnapshot(after);
+    const mismatches = preview.changes
+        .filter((change) => saved[change.field] !== change.to)
+        .map((change) => ({
+        field: change.field,
+        expected: change.to,
+        actual: saved[change.field],
+    }));
+    const beforeCodes = preview.before.pList.map((item) => item.code).sort();
+    const afterCodes = saved.pList.map((item) => item.code).sort();
+    return {
+        updated: mismatches.length === 0,
+        application: preview.application,
+        clientType: preview.clientType,
+        changes: preview.changes,
+        after: {
+            id: saved.id,
+            parentId: saved.parentId,
+            menu: saved.menu,
+            name: saved.name,
+            component: saved.component,
+            orderSort: saved.orderSort,
+            isEnabled: saved.isEnabled,
+            isCache: saved.isCache,
+            pList: saved.pList,
+        },
+        verification: {
+            match: mismatches.length === 0,
+            mismatches,
+            permissionsPreserved: beforeCodes.length === afterCodes.length &&
+                beforeCodes.every((code, index) => code === afterCodes[index]),
+        },
     };
 }
 //# sourceMappingURL=permission.js.map
