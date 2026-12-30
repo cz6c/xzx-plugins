@@ -11,7 +11,7 @@
  *  - dingtalk_doc_probe(url) 诊断页面 DOM 结构（登录态/候选容器）
  */
 import { openDedicatedChrome, profileInfo, findChrome, getProfileDir } from "./browser.mjs";
-import { LOGIN_PROBE_SCRIPT, buildExtractScript, buildScrollExtractScript } from "./extract.mjs";
+import { LOGIN_PROBE_SCRIPT, buildExtractScript, buildScrollExtractScript, buildLocalCaptureScript } from "./extract.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -21,16 +21,20 @@ const TOOLS = [
     name: "dingtalk_doc_read",
     description:
       "读取钉钉文档链接正文，返回 AI 可直接理解的 Markdown（保留标题层级、段落、列表、表格、代码块，剔除工具栏噪声）。" +
-      "自动逐屏滚动加载长文档并累积全文，返回完整度与章节目录；结果缓存到仓库外，支持按章节/关键词补读。" +
+      "长文档优先用 keywords / keyword / section 触发页面内搜索定位，只读任务相关片段，无需全篇滚动；" +
+      "未指定关键词时才逐屏滚动读取全文并返回完整度与章节目录；结果缓存到仓库外。" +
       "首次调用会弹出独立 Chrome 窗口，请用户扫码登录公司钉钉文档；登录态保存在专用 profile，后续调用自动复用。",
     inputSchema: {
       type: "object",
       properties: {
         url: { type: "string", description: "钉钉文档链接，如 https://alidocs.dingtalk.com/document/preview?...&docKey=...&dentryKey=..." },
+        keywords: { type: "array", items: { type: "string" }, description: "按页面搜索定位的关键词列表（简短连续词，如 ['计划主单','综合查询']）；命中后只读命中位置附近内容，推荐长文档使用" },
+        keyword: { type: "string", description: "单个关键词：无缓存时按页面搜索定位并局部读取；有缓存时从缓存结果中切片" },
+        section: { type: "string", description: "只返回指定章节（如 '3.2.1' 或 '3.2.1 计划单主'）；无缓存时按章节号定位并局部读取" },
+        windowScreens: { type: "number", description: "搜索定位后向下读取的屏数，默认 8；配合 upScreens 控制局部范围" },
+        upScreens: { type: "number", description: "搜索定位后向上回溯的屏数，默认 1" },
         waitLoginSeconds: { type: "number", description: "等待用户扫码登录的秒数，默认 120，最大 300" },
         maxChars: { type: "number", description: "正文最大字符数，默认 60000，超出截断" },
-        section: { type: "string", description: "只返回指定章节（如 '3.2.1' 或 '3.2.1 计划单主'），从缓存或全文抓取结果中切片" },
-        keyword: { type: "string", description: "只返回包含关键词的段落及其上下文（如 '计划单主'）" },
         refresh: { type: "boolean", description: "忽略缓存重新完整抓取文档，默认 false" },
       },
       required: ["url"],
@@ -124,6 +128,95 @@ function isDingtalkDocUrl(url) {
   return /alidocs\.dingtalk\.com|dingtalk\.com\/document|dingtalk\.com\/i\/nodes/i.test(url || "");
 }
 
+const FIND_INPUT = 'input[placeholder="请输入查找内容"]';
+
+async function sendKey(page, key, code, vk, modifiers = 0) {
+  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key, code, windowsVirtualKeyCode: vk, modifiers });
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: vk, modifiers });
+}
+
+/** 等待钉钉正文编辑器与块渲染就绪，避免搜索索引尚未建立时误判未命中 */
+async function waitForEditor(page, timeoutMs = 25000) {
+  const deadline = Date.now() + timeoutMs;
+  let last = null;
+  while (Date.now() < deadline) {
+    last = await page.evaluate(`(() => {
+      const art = document.querySelector('article.body-editor-content');
+      return { len: (art?.innerText || '').length, blocks: art?.querySelectorAll('[data-block-uuid]').length || 0 };
+    })()`);
+    if (last.len > 200 && last.blocks > 10) return last;
+    await sleep(400);
+  }
+  return last;
+}
+
+/** 通过 Ctrl+F 唤起钉钉文档内置查找，输入关键词并等待页面定位跳转 */
+async function findKeyword(page, keyword, timeoutMs = 9000) {
+  let lastPanel = "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const hasPanel = await page.evaluate(`!!document.querySelector('${FIND_INPUT}')`);
+    if (!hasPanel) {
+      await sendKey(page, "f", "KeyF", 70, 2);
+      await sleep(600);
+    }
+    await page.evaluate(`(() => { const i = document.querySelector('${FIND_INPUT}'); if (i) i.focus(); })()`);
+    await sendKey(page, "a", "KeyA", 65, 2);
+    await sendKey(page, "Backspace", "Backspace", 8);
+    await page.send("Input.insertText", { text: keyword });
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const r = await page.evaluate(`(() => {
+        const i = document.querySelector('${FIND_INPUT}');
+        const panel = i?.closest('div')?.parentElement;
+        const el = document.querySelector('#layout_body');
+        return { panel: (panel?.innerText || '').replace(/\\n/g, ' | '), top: Math.round(el?.scrollTop || 0), sh: el?.scrollHeight || 0 };
+      })()`);
+      lastPanel = r.panel;
+      const m = /(\d+)\s*\/\s*(\d+)/.exec(r.panel);
+      if (m && Number(m[2]) > 0) {
+        return { keyword, matches: Number(m[2]), index: Number(m[1]), top: r.top, sh: r.sh, panel: r.panel };
+      }
+      await sleep(350);
+    }
+    await sleep(1000);
+    if (attempt === 0) {
+      // 钉钉查找只索引已加载块：快速滚动预热触发懒加载后重试
+      await page.evaluate(`(async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const el = document.querySelector('#layout_body');
+        if (!el) return;
+        const max = Math.max(0, el.scrollHeight - el.clientHeight);
+        for (let i = 1; i <= 6; i++) { el.scrollTop = Math.floor(max * i / 6); await sleep(180); }
+        el.scrollTop = 0;
+      })()`);
+    }
+  }
+  return { keyword, matches: 0, panel: lastPanel };
+}
+
+/** 按关键词定位并局部读取相关内容（不写全文缓存） */
+async function locateRead(url, keywords, opts = {}) {
+  return await withSession(url, Number(opts.waitLoginSeconds ?? 120), async (page, probe) => {
+    const ready = await waitForEditor(page);
+    const results = [];
+    for (const kw of keywords) {
+      const hit = await findKeyword(page, kw);
+      if (!hit.matches) {
+        results.push({ keyword: kw, matches: 0, error: "页面查找未命中" });
+        continue;
+      }
+      const cap = await page.evaluate(buildLocalCaptureScript({
+        hitTop: hit.top,
+        upScreens: opts.upScreens,
+        downScreens: opts.windowScreens,
+      }));
+      results.push({ ...hit, ...cap });
+    }
+    await sendKey(page, "Escape", "Escape", 27).catch(() => {});
+    return { title: results.find((r) => r.title)?.title || "", href: url, results, probe };
+  });
+}
+
 /** 等待页面离开登录墙并进到可读正文 */
 async function waitForDoc(page, originalUrl, waitMs) {
   const deadline = Date.now() + waitMs;
@@ -206,7 +299,62 @@ async function callTool(name, args) {
   }
 
   if (name === "dingtalk_doc_read") {
-    let data = args.refresh === true ? null : readCache(url);
+    const cached = args.refresh === true ? null : readCache(url);
+    const locateKeywords = Array.isArray(args.keywords)
+      ? args.keywords.map((k) => String(k || "").trim()).filter(Boolean)
+      : [];
+    if (!cached && args.keyword && String(args.keyword).trim()) locateKeywords.push(String(args.keyword).trim());
+    if (!cached && args.section && String(args.section).trim()) {
+      const num = /^(\d+(?:\.\d+)*)/.exec(String(args.section).trim());
+      const kw = num ? num[1] : String(args.section).trim().split(/\s+/)[0];
+      if (kw && !locateKeywords.includes(kw)) locateKeywords.push(kw);
+    }
+
+    // 长文档定位模式：用页面内置查找跳到任务相关位置，只读命中附近内容
+    if (locateKeywords.length && args.refresh !== true) {
+      const found = await locateRead(url, locateKeywords, {
+        waitLoginSeconds: Number(args.waitLoginSeconds ?? 120),
+        upScreens: args.upScreens,
+        windowScreens: args.windowScreens,
+      });
+      const maxChars = Math.max(1000, Number(args.maxChars ?? 60000));
+      const blocks = [];
+      const seenLines = new Set();
+      const summary = [];
+      for (const r of found.results) {
+        if (!r.matches) {
+          summary.push(`- 关键词「${r.keyword}」：页面查找未命中（可换更短的连续词，或改用全文读取）`);
+          continue;
+        }
+        summary.push(`- 关键词「${r.keyword}」：命中 ${r.matches} 处，定位位置 ${r.top}，局部读取 ${r.charCount} 字`);
+        const lines = (r.markdown || "").split("\n").filter((l) => {
+          const t = l.trim();
+          if (!t || seenLines.has(t)) return false;
+          seenLines.add(t);
+          return true;
+        });
+        blocks.push(`## 定位：${r.keyword}\n${lines.join("\n")}`);
+      }
+      let body = blocks.join("\n\n");
+      const truncated = body.length > maxChars;
+      if (truncated) body = body.slice(0, maxChars) + "\n\n[...内容已截断...]";
+      const meta = [
+        `# ${found.title || "钉钉文档"}`,
+        `来源：${found.href || url}`,
+        `读取方式：页面查找定位 + 局部读取（非全文，仅任务相关片段）`,
+        `定位结果：\n${summary.join("\n")}`,
+      ];
+      return {
+        text: `${meta.join("\n")}\n\n${body || "(无正文)"}`,
+        truncated,
+        complete: false,
+        mode: "locate",
+        keywords: locateKeywords,
+        matches: found.results.map((r) => ({ keyword: r.keyword, matches: r.matches })),
+      };
+    }
+
+    let data = cached;
     let fromCache = !!data;
     if (!data) {
       data = await withSession(url, Number(args.waitLoginSeconds ?? 120), async (page, probe) => {
@@ -264,7 +412,7 @@ async function callTool(name, args) {
     const meta = [
       `# ${titleLine || "钉钉文档"}`,
       `来源：${data.href || url}`,
-      `完整度：${data.complete ? "已完整读取到底" : "未读到底（可能缺失后半部分）"}；滚动覆盖：${coveragePct}；滚动步数：${data.scrollSteps ?? 0}`,
+      `完整度：${data.complete ? "已完整读取到底" : "未读到底（可能缺失后半部分）"}；滚动覆盖：${coveragePct}；滚动步数：${data.scrollSteps ?? 0}；已读字符：${data.charCount || 0}${data.expectedChars ? ` / 页面字数统计约 ${data.expectedChars}` : ""}`,
       `章节目录：${allChapters.slice(0, chapterLimit).join(" / ") || "无"}${chapterHint}`,
       `字符数：${data.charCount || 0}；读取方式：${fromCache ? "缓存" : "实时抓取"}；抓取时间：${new Date(data.fetchedAt || Date.now()).toISOString()}`,
     ];

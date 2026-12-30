@@ -62,7 +62,7 @@ disable-model-invocation: true
 
 1. `zentao_bug_get` 取详情（复现空则「待补充」）；提取钉钉文档链接、慕客链接或截图。
    - **读 Bug 描述之后必做前后端规则拆解**（任何需求来源）：按 `rules/c-change-scope.mdc`「前后端规则拆解」判断问题归属——**前端交互层**可修；**后端数据规则**（校验/计算/落库/状态流转）导致的现象不得用前端冗余逻辑掩盖，应记【对接问题】/【范围外】并请后端确认。拿不准对照该 rule「NewTradeErpPC 实测职责模式」判例。
-   - **有钉钉文档地址**（用户给出或描述/备注含 `alidocs.dingtalk.com`）→ `dingtalk_doc_read({ url })` 读正文，与 Bug 描述结合理解需求后再拆解。读取失败如实报告并请用户协助，不硬猜。
+   - **有钉钉文档地址**（用户给出或描述/备注含 `alidocs.dingtalk.com`）→ `dingtalk_doc_read({ url, keywords })` 读正文（从 Bug 描述提取本次相关的简短连续关键词，优先定位读取相关片段，不默认全篇滚动），与 Bug 描述结合理解需求后再拆解。读取失败如实报告并请用户协助，不硬猜。
 2. **UI 原型门禁**：仅对齐设计稿 / UI 样式 / 文案对照原型时启用；纯逻辑/接口/权限跳过。
    - 无慕客且无截图 → 停，要求补充，不得硬猜。
    - 有慕客 → **moke-rp**（或等价）：`rp_list_pages` → `rp_get_artboard` + `rp_screenshot` → Read PNG。

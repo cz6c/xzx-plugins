@@ -354,7 +354,7 @@ function dingtalkPageRuntime() {
     return null;
   };
 
-  const collectBlocks = (container) => {
+  const collectBlocks = (container, skipIds) => {
     // 钉钉 cangjie 虚拟列表以 data-block-uuid / data-cangjie-key 标识块
     const sel = '[data-block-uuid],[data-block-id],[data-block-type],[data-node-id]';
     const all = Array.from(container.querySelectorAll(sel));
@@ -367,8 +367,10 @@ function dingtalkPageRuntime() {
         const t = el.closest('table');
         if (t && !seenTable.has(t)) {
           seenTable.add(t);
+          const tid = t.getAttribute('data-block-uuid') || '';
+          if (tid && skipIds?.has('tbl:' + tid)) continue;
           const md = tableToMd(t);
-          if (md) out.push({ el: t, md, id: 'tbl:' + (t.getAttribute('data-block-uuid') || hash(md)), order: parseOrder(el) });
+          if (md) out.push({ el: t, md, id: 'tbl:' + (tid || hash(md)), order: parseOrder(el) });
         }
         continue;
       }
@@ -376,9 +378,10 @@ function dingtalkPageRuntime() {
       if (el.querySelector('table')) continue;
       // 跳过被其他块包含的块，只保留最外层块
       if (el.parentElement?.closest(sel)) continue;
+      const id = el.getAttribute('data-block-uuid') || el.getAttribute('data-block-id') || el.getAttribute('data-node-id') || '';
+      if (id && skipIds?.has(id)) continue;
       const md = renderNode(el);
       if (!md) continue;
-      const id = el.getAttribute('data-block-uuid') || el.getAttribute('data-block-id') || el.getAttribute('data-node-id') || '';
       out.push({ el, md, id, order: parseOrder(el) });
     }
     return out;
@@ -428,6 +431,7 @@ export function buildScrollExtractScript() {
   const baseTop = () => isWindow ? 0 : scroller.getBoundingClientRect().top;
 
   const seen = new Map();
+  const seenIds = new Set();
   let seq = 0;
   let steps = 0;
   let stagnant = 0;
@@ -438,7 +442,7 @@ export function buildScrollExtractScript() {
   const stepDelay = 120;
 
   const capture = () => {
-    const items = rt.collectBlocks(container);
+    const items = rt.collectBlocks(container, seenIds);
     const bTop = baseTop();
     const bScroll = getTop();
     let added = 0;
@@ -448,7 +452,7 @@ export function buildScrollExtractScript() {
       const rect = it.el.getBoundingClientRect();
       const y = Math.round(rect.top - bTop + bScroll);
       const key = it.id ? 'id:' + it.id : 'h:' + rt.hash(md + '|' + Math.round(y / 20));
-      if (!seen.has(key)) { seen.set(key, { y, order: it.order, seq: seq++, md }); added++; }
+      if (!seen.has(key)) { seen.set(key, { y, order: it.order, seq: seq++, md }); if (it.id) seenIds.add(it.id); added++; }
     }
     return added;
   };
@@ -501,6 +505,9 @@ export function buildScrollExtractScript() {
   const total = Math.max(1, getTotal());
   const coverage = Math.min(1, (getTop() + getView()) / total);
   const text = (document.body?.innerText || '').trim();
+  // 钉钉页面字数统计作为独立完整性校验：滚动覆盖 100% 不等于内容已全部加载
+  const statMatch = /字数\\s*\\|\\s*(\\d+)/.exec(text) || /(\\d+)\\s*个字/.exec(text);
+  const expectedChars = statMatch ? Number(statMatch[1]) : null;
   const loginRequired = /login\\.dingtalk\\.com|oauth2\\/auth/i.test(location.href)
     || (markdown.length < 30 && /扫码登录|账号登录|钉钉扫码|登录后查看|请登录/i.test(text.slice(0, 1200)));
 
@@ -509,14 +516,91 @@ export function buildScrollExtractScript() {
     href: location.href,
     markdown,
     charCount: markdown.length,
+    expectedChars,
     container: usedSelector,
     blockCount: seen.size,
     chapters,
     lastHeading: chapters[chapters.length - 1] || '',
-    complete: reachedBottom && stagnant < 30,
+    complete: reachedBottom && stagnant < 30 && (expectedChars == null || markdown.length >= expectedChars * 0.65),
     coverage,
     scrollSteps: steps,
     loginRequired
+  };
+})())`;
+}
+
+/**
+ * 关键词定位后的局部读取脚本：以命中位置为中心，上下各取若干屏，逐屏累积块级内容。
+ * 避免长文档全篇滚动，只读与任务相关的片段。
+ */
+export function buildLocalCaptureScript({ hitTop = 0, upScreens = 1, downScreens = 8, stepRatio = 0.6 }) {
+  return `((async () => {
+  const rt = (${dingtalkPageRuntime.toString()})();
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const { container, usedSelector } = rt.getContainer();
+  const scroller = rt.findScroller(container);
+  const isWindow = scroller === document.scrollingElement || scroller === document.documentElement || scroller === document.body;
+  const getTop = () => isWindow ? (window.scrollY || document.documentElement.scrollTop || 0) : scroller.scrollTop;
+  const getMax = () => isWindow
+    ? Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+    : Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+  const getView = () => isWindow ? window.innerHeight : scroller.clientHeight;
+  const setTop = (v) => { if (isWindow) window.scrollTo(0, v); else scroller.scrollTop = v; };
+  const baseTop = () => isWindow ? 0 : scroller.getBoundingClientRect().top;
+
+  const seen = new Map();
+  const seenIds = new Set();
+  let seq = 0;
+  const capture = () => {
+    const items = rt.collectBlocks(container, seenIds);
+    const bTop = baseTop();
+    const bScroll = getTop();
+    let added = 0;
+    for (const it of items) {
+      const md = (it.md || '').trim();
+      if (!md) continue;
+      const rect = it.el.getBoundingClientRect();
+      const y = Math.round(rect.top - bTop + bScroll);
+      const key = it.id ? 'id:' + it.id : 'h:' + rt.hash(md + '|' + Math.round(y / 20));
+      if (!seen.has(key)) { seen.set(key, { y, order: it.order, seq: seq++, md }); if (it.id) seenIds.add(it.id); added++; }
+    }
+    return added;
+  };
+
+  const view = getView();
+  const step = Math.max(180, Math.floor(view * ${Number(stepRatio) || 0.6}));
+  const start = Math.max(0, ${Number(hitTop) || 0} - Math.floor(view * ${Number(upScreens) || 1}));
+  const end = Math.min(getMax(), ${Number(hitTop) || 0} + Math.floor(view * ${Number(downScreens) || 8}));
+  setTop(start);
+  await sleep(300);
+  capture();
+  for (let t = start + step; t <= end; t += step) {
+    setTop(Math.min(getMax(), t));
+    await sleep(140);
+    capture();
+    const sh = getMax();
+    if (t >= sh) break;
+  }
+  // 末段分页加载可能晚到，再补抓一次
+  await sleep(350);
+  capture();
+
+  const sorted = Array.from(seen.values()).sort((a, b) =>
+    ((a.order == null ? 1e9 : a.order) - (b.order == null ? 1e9 : b.order)) || (a.y - b.y) || (a.seq - b.seq)
+  );
+  const markdown = rt.postProcess(sorted.map((x) => x.md).join('\\n\\n'));
+  const chapters = markdown.split('\\n').map((l) => l.trim()).filter((l) => /^#{1,6} /.test(l));
+  return {
+    title: rt.clean(document.title || ''),
+    href: location.href,
+    markdown,
+    charCount: markdown.length,
+    container: usedSelector,
+    blockCount: seen.size,
+    chapters,
+    startTop: Math.round(start),
+    endTop: Math.round(getTop()),
+    maxTop: Math.round(getMax())
   };
 })())`;
 }

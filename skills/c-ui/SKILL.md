@@ -53,7 +53,7 @@ disable-model-invocation: true
 
 1. 读任务描述/备注；提取**钉钉文档链接**与慕客 RP 或截图。
 2. **前后端规则拆解（必做，任何需求来源）**：读完任务描述/用户指令后，按 `rules/c-change-scope.mdc`「前后端规则拆解」逐条归属——**前端交互层**（本阶段可实现）与**后端数据规则**（禁止写进前端）；拿不准对照该 rule「NewTradeErpPC 实测职责模式」判例。
-3. **有钉钉文档链接**（用户给出或任务描述/备注含 `alidocs.dingtalk.com`）→ 立即 `dingtalk_doc_read({ url })` 读正文（读任务描述之后执行），与任务描述结合深入理解需求后再拆解。读取失败如实报告并请用户协助，不硬猜。
+3. **有钉钉文档链接**（用户给出或任务描述/备注含 `alidocs.dingtalk.com`）→ 立即 `dingtalk_doc_read({ url, keywords })` 读正文（读任务描述之后执行；从任务描述提取本次相关的简短连续关键词，走页面查找定位只读相关片段，不默认全篇滚动），与任务描述结合深入理解需求后再拆解。读取失败如实报告并请用户协助，不硬猜。
 4. **无慕客且无截图** → 停，要求补充，不得硬猜布局。
 5. **有慕客** → moke-rp：`rp_list_pages` → 定位 page → `rp_get_artboard` + `rp_screenshot` → Read PNG。
 6. **仅截图** → Read 读图。
