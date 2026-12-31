@@ -95,5 +95,7 @@ disable-model-invocation: true
 
 ### 4. 收尾
 
+- 按 `rules/c-change-scope.mdc`「收尾复盘与规则写入」做复盘；未经确认不改规则。
+
 - 汇总：各任务完成了 UI / API / 跳过项与【对接问题】。
 - 禁止自行 commit / push / 回写禅道，除非用户明确下达。

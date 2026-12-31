@@ -188,5 +188,7 @@ disable-model-invocation: true
 
 ## 收尾
 
+- 按 `rules/c-change-scope.mdc`「收尾复盘与规则写入」做复盘；未经确认不改规则。
+
 - 提示：是否继续 `/c-api` 对接（对接阶段只检权限/日志遗漏，不默认新开登记）。
 - 禁止自行 commit / push / 回写禅道，除非用户明确下达。
