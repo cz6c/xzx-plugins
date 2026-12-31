@@ -105,10 +105,10 @@ NewTradeErpPC 查接口 `system=trade_v2`；旧贸易 `trade`；展厅 `exhibiti
 - 问：**「是否按方案改代码？可以全部、或指定编号。」** 确认后才 Edit。
 - 改 ts*/th* 页：按 t-erp-page / tsb-page 强制顺序读相关 skills 再写。
 - 改动区注释：`// Bug #10462: <说明>`（模板/样式同理）。
-- 改完 typecheck / lint，报告文件与净 diff。
 
 ## 收尾
 
+- 改完按 `rules/c-change-scope.mdc`「验证与问题收敛」跑对应仓只读检查并报告结果。
 - 按 `rules/c-change-scope.mdc`「收尾复盘与规则写入」做复盘；未经确认不改规则。
 
 - 提示：是否关 dev server / commit / push / 回写禅道。

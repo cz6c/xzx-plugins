@@ -95,6 +95,7 @@ disable-model-invocation: true
 
 ### 4. 收尾
 
+- 阶段 A / B 各自按 `rules/c-change-scope.mdc`「验证与问题收敛」检查通过后再进入下一阶段。
 - 按 `rules/c-change-scope.mdc`「收尾复盘与规则写入」做复盘；未经确认不改规则。
 
 - 汇总：各任务完成了 UI / API / 跳过项与【对接问题】。
